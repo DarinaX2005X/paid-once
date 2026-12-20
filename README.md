@@ -4,7 +4,7 @@
 
 Developer Tools & Infrastructure · Unstoppable Open-Source Challenge
 
-**Verified on Android and Zcash testnet.** Two merchants independently recognized shielded test payments. Fresh browser profiles recovered both purchases through the original phone. A declined request stayed locked. [Device, build and receipt evidence](docs/device-trial.md)
+**Verified on Android and Zcash testnet.** Two merchants independently recognized shielded test payments. Fresh browser profiles recovered both purchases through the original phone. A declined request stayed locked. [Device and receipt evidence](docs/device-trial.md) · [Independent integration and clean builds](https://github.com/DarinaX2005X/paid-once/blob/main/verification/README.md)
 
 ## Run the local demo
 
