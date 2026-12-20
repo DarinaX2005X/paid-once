@@ -11,6 +11,11 @@
       "import": "./index.mjs"
     }
   },
-  "engines": { "node": ">=22.15.0" },
-  "scripts": { "test": "node --test" }
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
 }
