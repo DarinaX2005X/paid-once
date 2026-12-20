@@ -1,0 +1,11 @@
+{
+  "name": "@paid-once/browser",
+  "version": "0.1.0",
+  "description": "First-party purchase recovery and optional UI for Paid Once merchants",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./index.js" },
+    "./styles.css": "./styles.css"
+  }
+}
