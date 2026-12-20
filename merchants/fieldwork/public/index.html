@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alpine Echoes · Fieldwork</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/sdk/styles.css">
+  <link rel="stylesheet" href="/store.css">
+  <script type="module" src="/store.js"></script>
+</head>
+<body>
+  <main>
+    <div class="print">
+      <div class="cover">
+        <div class="brand"><img src="/icon.svg" width="42" height="35" alt="">Fieldwork</div>
+        <h1>Alpine Echoes</h1>
+        <p id="caption">Preview the soundscapes</p>
+        <div class="player" role="group" aria-label="Collection player">
+          <audio preload="none"></audio>
+          <button type="button" id="play" aria-label="Play Summit Bells">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="transport" d="M6 3v18l15-9z"/></svg>
+          </button>
+          <div class="track">
+            <strong aria-live="polite" id="track">Summit Bells</strong>
+            <div class="wave" aria-hidden="true"></div>
+          </div>
+          <span id="remaining">0:04</span>
+          <button type="button" id="next" aria-label="Next track">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16l11-8zM17 4h2v16h-2z"/></svg>
+          </button>
+        </div>
+        <p id="audio-error" role="status"></p>
+      </div>
+      <section aria-label="Get the collection" class="purchase">
+        <div id="delivery" hidden>
+          <div><strong>Full collection</strong><span>3 stereo WAVs · Permanent access</span></div>
+          <button id="download" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+            Download ZIP
+          </button>
+        </div>
+        <div id="checkout">Checking access…</div>
+        <p role="status" id="notice"></p>
+      </section>
+    </div>
+    <footer>
+      <span id="network"></span>
+      <a href="http://127.0.0.3:4210/#quickstart" rel="noreferrer">Developer guide ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

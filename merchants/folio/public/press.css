@@ -1,0 +1,185 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url("/fraunces.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  display: grid;
+  min-height: 100svh;
+  align-items: center;
+  padding: clamp(16px, 4vw, 68px);
+  font: 500 16px/1.45 "DM Sans", sans-serif;
+  color: #103e40;
+  background: #e2e9e2;
+}
+main {
+  width: min(100%, 1120px);
+  min-width: 0;
+  margin: auto;
+}
+.print {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-flow: column;
+  justify-content: space-between;
+  min-height: clamp(540px, 52vw, 660px);
+  gap: 48px;
+  padding: clamp(28px, 4vw, 60px);
+  overflow: hidden;
+  border-radius: 22px;
+  background: #fcf3df;
+  box-shadow: 0 18px 38px -14px #102b2733;
+}
+.print::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 49%;
+  background: #144a46 url("/folio.webp") 87% top / auto 100% no-repeat;
+}
+.cover { width: 46%; font-family: Fraunces, Georgia, serif }
+.brand { font-weight: 800; font-size: clamp(30px, 3.25vw, 42px); letter-spacing: -.07em; line-height: 1 }
+h1 {
+  margin: .6em 0 .22em -.045em;
+  font-weight: 540;
+  font-size: clamp(42px, 6.9vw, 87px);
+  letter-spacing: -.055em;
+  line-height: .98;
+}
+p { margin: 0 }
+.subhead { font-size: clamp(16px, 1.5vw, 20px); line-height: 1.3; letter-spacing: -.025em }
+.lede { margin-top: 1.45em; font-size: clamp(17px, 1.7vw, 22px); max-width: 20em; font-weight: 400 }
+.purchase {
+  --po-bg: #103e40;
+  --po-ink: #fff;
+  --po-accent: #fbe6b7;
+  --po-button-ink: #103e40;
+  filter: drop-shadow(0 6px 10px #102b2733);
+}
+#checkout:not(:has(.po-widget)), #notice:not(:empty) {
+  color: white;
+  background: #103e40;
+  padding: 14px 20px;
+  border-radius: 12px;
+}
+#notice:not(:empty) { margin-top: 12px; width: fit-content; font-size: 15px }
+button { font: inherit; border: 0; cursor: pointer }
+button:focus-visible, a:focus-visible { outline: 3px solid currentColor; outline-offset: 3px }
+button[disabled] { opacity: .65; cursor: progress }
+#delivery:not([hidden]) {
+  padding: 20px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: white;
+  background: var(--po-bg);
+  border-radius: 16px 16px 0 0;
+}
+#delivery strong { font-size: 22px; display: block; letter-spacing: -.04em }
+#delivery span { font-size: 15px }
+#read {
+  display: flex;
+  padding: 14px 22px;
+  border-radius: 12px;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  background: var(--po-accent);
+  color: var(--po-bg);
+  font-weight: 700;
+}
+#read svg { width: 20px }
+#read:hover { background: white }
+#read:focus-visible { outline-color: white }
+.po-widget[data-phase="granted"] {
+  border-radius: 0 0 16px 16px;
+  border-top: 1px dashed #ffffff73;
+  padding-block: 12px;
+  mask: none;
+}
+.po-widget[data-phase="granted"] .po-body { display: flex; align-items: center; flex-wrap: wrap; gap: .5em }
+.po-widget[data-phase="granted"] .po-body strong { font-size: 15px }
+.po-widget[data-phase="granted"] .po-body p { margin: 0 }
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 24px 4px 0;
+  color: #2a514e;
+  font-size: 15px;
+}
+footer a { font-weight: 650; text-decoration: none; color: #103e40 }
+footer a:hover { text-decoration: underline }
+html:has(dialog[open]) { overflow: hidden }
+dialog {
+  color: #103e40;
+  background: #fcf3df;
+  width: min(96%, 750px);
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  max-height: 92svh;
+}
+dialog::backdrop { background: #0f2528bf }
+dialog form {
+  position: sticky;
+  top: 0;
+  background: #fcf3df;
+  text-align: right;
+  padding: 14px;
+}
+dialog button {
+  display: inline-flex;
+  gap: .45em;
+  align-items: center;
+  padding: 8px 19px;
+  color: #fff;
+  background: #103e40;
+  border-radius: 30px;
+}
+dialog button:focus-visible { outline-color: #103e40 }
+dialog button span { font-size: 24px; line-height: 1.2 }
+.reading { background: #fcf3df }
+article {
+  margin: auto;
+  max-width: 680px;
+  font: 390 clamp(18px, 2vw, 21px)/1.62 Fraunces, Georgia, serif;
+  padding: 0 clamp(20px, 5vw, 56px) 58px;
+}
+article h1 { margin-top: 0; font-size: 2.6em }
+article p { margin-top: 1em }
+@media (max-width: 740px) {
+  h1 { font-size: 7vw }
+  .print { padding: 22px }
+  .cover { width: 45% }
+}
+@media (max-width: 600px) {
+  body { align-items: start; padding: 10px }
+  .print { min-height: 590px; padding: 24px 16px 16px; border-radius: 18px; gap: 68px }
+  .print::before {
+    inset: 0 0 0 55%;
+    background: linear-gradient(transparent 345px, #0b2b32 435px),
+      #0b2b32 url("/folio.webp") 82% top / auto 435px no-repeat;
+  }
+  .cover { width: 53% }
+  .brand { font-size: 27px }
+  h1 { font-size: clamp(28px, 8.6vw, 49px); margin-top: 1em; margin-bottom: .35em }
+  .subhead { font-size: 16px }
+  .lede { font-size: 16px; line-height: 1.43 }
+  #read { width: 100% }
+  footer { margin: 18px 8px; font-size: 14px }
+  dialog { max-width: 96% }
+}

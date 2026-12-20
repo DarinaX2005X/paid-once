@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soundings · Folio</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/sdk/styles.css">
+  <link rel="stylesheet" href="/press.css">
+  <script type="module" src="/reader.js"></script>
+</head>
+<body>
+  <main>
+    <div class="print">
+      <div class="cover">
+        <div class="brand">Folio</div>
+        <h1>Soundings</h1>
+        <p class="subhead">A story from the western bank</p>
+        <p class="lede">For three summers after the lighthouse went automatic, my father still set a place for the keeper.</p>
+      </div>
+      <section aria-label="Reading pass" class="purchase">
+        <div id="delivery" hidden>
+          <div><strong id="term"></strong><span id="deadline"></span></div>
+          <button type="button" id="read" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>
+            Read story
+          </button>
+        </div>
+        <div id="checkout">Checking access…</div>
+        <p role="status" id="notice"></p>
+      </section>
+    </div>
+    <footer>
+      <span id="network"></span>
+      <a href="http://127.0.0.3:4210/#quickstart" rel="noreferrer">Developer guide ↗</a>
+    </footer>
+  </main>
+  <dialog aria-label="Read Soundings">
+    <form method="dialog"><button aria-label="Close story" autofocus>Close <span aria-hidden="true">×</span></button></form>
+    <div id="pages"></div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,172 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  display: grid;
+  min-height: 100svh;
+  align-items: center;
+  padding: clamp(16px, 4vw, 68px);
+  font: 500 16px/1.45 "DM Sans", sans-serif;
+  color: #151e39;
+  background: #f6f1e8;
+}
+main {
+  width: min(100%, 1120px);
+  min-width: 0;
+  margin: auto;
+}
+.print {
+  --inset: clamp(24px, 4vw, 60px);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-flow: column;
+  justify-content: space-between;
+  min-height: clamp(540px, 52vw, 660px);
+  gap: 32px;
+  padding: var(--inset);
+  overflow: hidden;
+  border-radius: 24px;
+  background: #0d162b;
+  box-shadow: 0 18px 38px -14px #281c184d;
+}
+.print::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url("/fieldwork.webp") center top / 100% 100% no-repeat;
+}
+.brand {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: clamp(22px, 2.25vw, 30px);
+  font-weight: 850;
+  letter-spacing: -.065em;
+}
+h1 {
+  margin: .46em 0 .14em -.045em;
+  font-size: clamp(50px, 7.1vw, 88px);
+  font-weight: 710;
+  line-height: .98;
+  letter-spacing: -.075em;
+}
+p { margin: 0 }
+#caption { font-size: clamp(16px, 1.6vw, 21px); letter-spacing: -.03em; font-weight: 600 }
+.player {
+  margin-top: clamp(20px, 2.25vw, 32px);
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 16px);
+  border-radius: 40px;
+  padding: 8px;
+  background: #fff6e0ec;
+  width: fit-content;
+  max-width: 100%;
+}
+button { border: 0; padding: 0; font: inherit; cursor: pointer }
+button:focus-visible, a:focus-visible { outline: 3px solid #513bee; outline-offset: 3px }
+button[disabled] { opacity: .65; cursor: progress }
+.player button {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  background: #151e39;
+  border-radius: 50%;
+  color: white;
+  display: grid;
+  place-items: center;
+}
+.player button:hover { background: #513bee }
+.player svg { display: block; fill: currentColor; width: 22px }
+button#next { background: transparent; color: inherit }
+button#next:hover { background: #121c3414 }
+.track { min-width: 0; width: clamp(126px, 16vw, 192px); font-size: 15px; line-height: 1.35 }
+#remaining { font-weight: 650; font-size: 14px; font-variant-numeric: tabular-nums }
+.wave { display: flex; gap: 2px; height: 25px; align-items: center }
+.wave i { flex: 1; background: currentColor; border-radius: 3px }
+.wave .heard { background: #6248ff }
+.purchase { filter: drop-shadow(0 5px 13px #090d1740); color: #fffcf5 }
+#notice:not(:empty), #audio-error:not(:empty) {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  width: fit-content;
+  background: #151e39;
+  color: white;
+  font-size: 15px;
+  border-radius: 10px;
+}
+#delivery:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 24px;
+  color: #191828;
+  background: #fffcf5;
+  border-radius: 16px 16px 0 0;
+}
+#delivery strong { display: block; font-size: 21px; letter-spacing: -.04em }
+#delivery span { font-size: 15px }
+#download {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 22px;
+  background: #513bee;
+  border-radius: 12px;
+  color: white;
+  font-weight: 700;
+}
+#download:hover { background: #3827bc }
+#download svg { width: 20px }
+.po-widget[data-phase="granted"] {
+  border-radius: 0 0 16px 16px;
+  mask: none;
+  border-top: 1px dashed #1918284d;
+  padding-block: 12px;
+}
+.po-widget[data-phase="granted"] .po-body { display: flex; align-items: center; gap: .5em; flex-wrap: wrap }
+.po-widget[data-phase="granted"] .po-body strong { font-size: 15px }
+.po-widget[data-phase="granted"] .po-body p { margin: 0 }
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 24px 4px 0;
+  color: #424254;
+  font-size: 15px;
+}
+footer a { font-weight: 650; text-decoration: none; color: #3428a0 }
+footer a:hover { text-decoration: underline }
+@media (max-width: 850px) {
+  h1 { max-width: 6em; font-size: clamp(54px, 10vw, 74px); margin-top: .36em }
+  .print { min-height: 580px }
+  .print::before { background-size: auto 570px; background-position: 61% top }
+}
+@media (max-width: 570px) {
+  body { padding: 10px; align-items: start }
+  .print { --inset: 18px; padding-top: 27px; border-radius: 18px; min-height: 640px }
+  .print::before { background-size: auto 490px; background-position: 64% top }
+  .brand { font-size: 21px; gap: 6px }
+  .brand img { width: 33px; height: 29px }
+  h1 { font-size: clamp(43px, 13vw, 66px); max-width: 4.3em; margin-top: .55em }
+  #caption { padding: 4px 8px; margin-left: -6px; background: #fff0cada; width: fit-content; border-radius: 7px }
+  .player { padding: 6px; gap: 7px }
+  .player button { width: 43px; height: 43px }
+  .wave { gap: 1px }
+  .track { font-size: 13px }
+  #remaining { font-size: 13px }
+  .po-widget .po-actions, #download { width: 100% }
+  .po-widget .po-actions > * { flex: 1 1 auto }
+  footer { margin: 18px 8px; font-size: 14px }
+}
