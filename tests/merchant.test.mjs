@@ -56,11 +56,13 @@ test('One exported offer restores exact licenses after an abrupt merchant restar
  async function approve({key,orderId}){
    const site=client(origin)
    const c=ok(await site.post('requests',{sku})).challenge
-   ok(await wallet.post('approve',{proof:key.prove(c,{orderId})}))
-   return {site,requestId:c.requestId}
+   const {finishCode}=ok(await wallet.post('approve',{proof:key.prove(c,{orderId})}))
+   return {site,requestId:c.requestId,finishCode}
  }
- async function collect({site,requestId}){
-   const {session}=ok(await site.post('exchange',{requestId}))
+ async function collect({site,requestId,finishCode}){
+   assert.equal(ok(await site.post('exchange',{requestId})).status,'finishRequired')
+   assert.equal((await site.send('/license')).status,403)
+   const {session}=ok(await site.post('finish',{requestId,finishCode}))
    assert.ok(!Object.hasOwn(session,'orderId'))
    const r=await site.send('/license')
    assert.equal(r.status,200)

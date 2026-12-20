@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { DatabaseSync } from 'node:sqlite'
+import { openVault, localKey } from '../packages/issuer/vault.mjs'
 import { createIssuer } from '../packages/issuer/index.mjs'
 import { asset, headers, json, reply, qrBundle } from '../tools/static.mjs'
 import { validateProfile } from './profile.mjs'
@@ -124,9 +124,11 @@ export async function startMerchant(
       offers: [offer],
       now,
       dbPath: join(location, 'issuer.sqlite'),
+      finishKey: localKey(join(location, 'issuer.sqlite'), 'finish'),
+      requireFinishCode: true,
       reserveReceiver: () => 'sim_' + randomBytes(16).toString('hex'),
     })
-    licenses = new DatabaseSync(join(location, 'licenses.sqlite'))
+    licenses = openVault(join(location, 'licenses.sqlite'))
     licenses.exec(
       'PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=5000; ' +
         'CREATE TABLE IF NOT EXISTS licenses(orderId TEXT PRIMARY KEY, license TEXT UNIQUE NOT NULL) STRICT',

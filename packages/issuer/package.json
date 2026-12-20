@@ -17,5 +17,8 @@
   "scripts": {
     "test": "node --test"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3-multiple-ciphers": "13.2.0"
+  }
 }

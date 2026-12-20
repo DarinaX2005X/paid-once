@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite'
+import { openVault } from '../packages/issuer/vault.mjs'
 import { execFile, execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
@@ -43,10 +43,10 @@ function worker({ merchant, binary, directory, wsl = process.platform === 'win32
 }
 
 export function createObserver(options) {
-  const { merchant, dbPath = join(homedir(), '.paid-once', merchant, 'observer.sqlite') } = options
+  const { merchant, dbPath = join(homedir(), '.paid-once', 'vault', merchant, 'observer.sqlite') } = options
   const client = worker(options)
   mkdirSync(dirname(dbPath), { recursive: true, mode: 0o700 })
-  return createLedger(new DatabaseSync(dbPath), merchant, client)
+  return createLedger(openVault(dbPath), merchant, client)
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

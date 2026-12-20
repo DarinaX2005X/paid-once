@@ -1,9 +1,9 @@
-import { DatabaseSync } from 'node:sqlite'
+import { openVault } from './vault.mjs'
 
 // One merchant and one network per database. A single synchronous transaction
 // spans each decision. Remain inside a single process turn while holding a lock.
-export function openStore(dbPath, origin, network) {
-  const db = new DatabaseSync(dbPath)
+export function openStore(dbPath, origin, network, dbKey) {
+  const db = openVault(dbPath,{dbKey})
   function tx(work) {
     db.exec('BEGIN IMMEDIATE')
     try {

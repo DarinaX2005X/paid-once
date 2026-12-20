@@ -1,4 +1,4 @@
-import { randomBytes, randomInt, createHmac } from 'node:crypto'
+import { randomBytes, randomInt, createHmac, timingSafeEqual } from 'node:crypto'
 import { openStore } from './database.mjs'
 import { handler, cookieJar, hash, validateOrigin } from './http.mjs'
 import { unpack } from './signatures.mjs'
@@ -29,14 +29,23 @@ const sessionInfo = (order, ends) => ({
   sku: order.sku, title: order.title, sessionEndsAt: ends, entitlementEndsAt: order.ends
 })
 
-export function createIssuer({ dbPath, origin, network, offers, reserveReceiver, now = Date.now, walletOrigin }) {
+export function createIssuer({
+  dbPath, dbKey, origin, network, offers, reserveReceiver, now = Date.now, walletOrigin,
+  requireFinishCode = true, finishKey = randomBytes(32)
+}) {
   const { host } = validateOrigin(origin)
   if (walletOrigin) validateOrigin(walletOrigin)
   if (!['testnet', 'sandbox'].includes(network) || typeof reserveReceiver !== 'function' ||
       typeof now !== 'function' || typeof dbPath !== 'string' || !dbPath)
     throw new TypeError('Invalid issuer configuration')
+  if (requireFinishCode !== true || !Buffer.isBuffer(finishKey) || finishKey.length !== 32)
+    throw new TypeError('A mandatory finish step and a 32-byte finish key are required')
+  const verificationKey = Buffer.from(finishKey)
+  const keyId = createHmac('sha256', verificationKey).update('paid-once/finish-key/v1/' + origin).digest('base64url')
+  const codeTag = (requestId, digits) => createHmac('sha256', verificationKey)
+    .update('paid-once/finish/v1/' + requestId + '/' + digits).digest()
   const products = catalog(offers)
-  const db = openStore(dbPath, origin, network)
+  const db = openStore(dbPath, origin, network, dbKey)
   const orderById = orderId => db.get('SELECT * FROM orders WHERE id=?', orderId)
   const mark = (requestId, value) => db.run('UPDATE requests SET state=? WHERE id=?', value, requestId)
   const invoice = order => ({
@@ -61,7 +70,11 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
     if (!validId(requestId)) return null
     const row = db.get('SELECT * FROM requests WHERE id=?', requestId)
     if (!row) return null
-    row.challenge = JSON.parse(row.body)
+    // A verifier exists only after approval. Never include it in a signed
+    // challenge or in a challenge fetched by a second caller.
+    const { _finish, ...challenge } = JSON.parse(row.body)
+    row.challenge = challenge
+    row.finish = _finish
     return row
   }
 
@@ -150,8 +163,13 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
     const sessionId = id()
     db.run('INSERT INTO sessions(id,orderId,requestId,ends) VALUES(?,?,?,?)',
       sessionId, orderId, c.requestId, c.expiresAt)
-    mark(c.requestId, 'approved')
-    return ok({ sessionId, entitlementEndsAt: order.ends })
+    const result = { sessionId, entitlementEndsAt: order.ends }
+    const digits = String(randomInt(100_000_000)).padStart(8, '0')
+    const verifier = { keyId, tag: codeTag(c.requestId, digits).toString('base64url'), remaining: 3 }
+    db.run("UPDATE requests SET state='approved',body=? WHERE id=?",
+      JSON.stringify({ ...c, _finish: verifier }), c.requestId)
+    result.finishCode = digits
+    return ok(result)
   }
 
   function purchase(cookies, sku, t) {
@@ -170,11 +188,29 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
     return purchase(cookieJar(req, origin), sku, time())
   }
 
-  function grant(row, flow, cookies, t) {
+  function grant(row, flow, cookies, t, digits) {
     const session = db.get('SELECT * FROM sessions WHERE requestId=? AND ends>?', row.id, t)
     if (!session) return deny()
     const order = orderById(session.orderId)
     if (state(order, t) !== 'active' || !products.has(order.sku)) return deny()
+    if (session.token === null) {
+      const verifier = row.finish
+      // Reject legacy pending approvals on a secure issuer, and pending
+      // approvals issued under a retired or ephemeral verification key.
+      if (!verifier || verifier.keyId !== keyId || verifier.remaining <= 0) return deny()
+      if (digits === undefined) return ok({ status: 'finishRequired' })
+      if (!/^\d{8}$/.test(digits) ||
+          !timingSafeEqual(codeTag(row.id, digits), Buffer.from(verifier.tag, 'base64url'))) {
+        if (--verifier.remaining === 0) {
+          db.run('DELETE FROM sessions WHERE requestId=?', row.id)
+          db.run("UPDATE requests SET state='closed',body=? WHERE id=?", JSON.stringify(row.challenge), row.id)
+          return fail('attemptsExceeded')
+        }
+        db.run('UPDATE requests SET body=? WHERE id=?',
+          JSON.stringify({ ...row.challenge, _finish: verifier }), row.id)
+        return fail('invalidCode')
+      }
+    } else if (digits !== undefined) return deny()
     // Reissue exactly the same opaque cookie after a lost exchange response.
     // Neither the database alone nor the wallet's session ID yields the token.
     const token = createHmac('sha256', flow).update('paid-once/session/v1/' + session.id).digest('base64url')
@@ -183,18 +219,19 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
       if (old) db.run('DELETE FROM sessions WHERE token=?', hash(old))
       session.ends = Math.min(t + SESSION, order.ends ?? Infinity)
       db.run('UPDATE sessions SET token=?,ends=? WHERE id=?', hash(token), session.ends, session.id)
-      mark(row.id, 'claimed')
+      db.run("UPDATE requests SET state='claimed',body=? WHERE id=?", JSON.stringify(row.challenge), row.id)
     } else if (session.token !== hash(token)) return deny()
     cookies.set('session', order.sku, token, Math.ceil((session.ends - t) / 1000))
     return ok({ status: 'granted', session: sessionInfo(order, session.ends) })
   }
 
-  function attempt(path, requestId, cookies, t) {
+  function attempt(path, { requestId, finishCode }, cookies, t) {
     const row = findRequest(requestId)
     if (!row?.flow) return deny()
     const c = row.challenge
     const flow = cookies.read('flow', c.sku)
     if (path !== 'challenge' && path !== 'decline' && (!flow || hash(flow) !== row.flow)) return deny()
+    if (path === 'finish' && row.state !== 'approved') return deny()
     // A response can set its cookie before the SDK sees the body. The initiator
     // must still be able to cancel that grant, even if the browser lost the reply.
     if (path === 'cancel' && row.state === 'claimed') {
@@ -224,7 +261,7 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
       return ok()
     }
     if (row.state === 'open') return ok({ status: 'waiting' })
-    return grant(row, flow, cookies, t)
+    return grant(row, flow, cookies, t, finishCode)
   }
 
   function dispatch(path, body, cookies) {
@@ -266,7 +303,7 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
           return ok()
         }
         default:
-          return attempt(path, body.requestId, cookies, t)
+          return attempt(path, body, cookies, t)
       }
     })
   }

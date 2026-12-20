@@ -1,4 +1,4 @@
-import { test, beforeEach, afterEach } from 'node:test'
+import { test, before, after, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -13,6 +13,20 @@ const offer = { fieldwork: 'alpine-echoes', folio: 'reading-pass' }
 const resource = path => readFile(new URL('../merchants/' + path, import.meta.url))
 let servers, dataDir, now
 const start = () => startServers({ ports, dataDir, mode: 'sandbox', now: () => now })
+
+// Never open the developer's operator key in a test, even when the launcher restarts.
+const previousKeyDir = process.env.PAID_ONCE_KEY_DIR
+let keyDir
+before(async () => {
+  keyDir = await mkdtemp(join(tmpdir(), 'paid-once-http-keys-'))
+  process.env.PAID_ONCE_KEY_DIR = keyDir
+})
+
+after(async () => {
+  if (previousKeyDir === undefined) delete process.env.PAID_ONCE_KEY_DIR
+  else process.env.PAID_ONCE_KEY_DIR = previousKeyDir
+  if (keyDir) await rm(keyDir, { recursive: true, force: true, maxRetries: 3 })
+})
 
 beforeEach(async () => {
   dataDir = await mkdtemp(join(tmpdir(), 'paid-once-http-'))
@@ -30,6 +44,21 @@ afterEach(async () => {
 const browser = name => client(servers.origins[name])
 const wallet = name => client(servers.origins[name], { wallet: true })
 const exchange = (site, requestId) => site.post('exchange', { requestId })
+const finish = (site, requestId, finishCode) => site.post('finish', { requestId, finishCode })
+
+async function approve(order, { proof }) {
+  const reply = ok(await order.phone.post('approve', { proof }))
+  assert.ok(typeof reply.finishCode === 'string' && /^\d{8}$/.test(reply.finishCode),
+    'Wallet approval must include an eight-digit finish code')
+  return reply
+}
+
+async function needsCode(site, requestId) {
+  const reply = ok(await exchange(site, requestId))
+  assert.deepEqual(Object.keys(reply).sort(), ['ok', 'status'])
+  assert.equal(reply.status, 'finishRequired')
+  await locked(site)
+}
 
 async function challenge(site, phone, sku, path) {
   const published = ok(await site.post(path, { sku })).challenge
@@ -83,9 +112,11 @@ async function access(saved, site = browser(saved.name)) {
 }
 
 async function restore(saved) {
-  const { site, requestId, proof } = await access(saved)
-  const { sessionId } = ok(await saved.phone.post('approve', { proof }))
-  const result = ok(await exchange(site, requestId))
+  const request = await access(saved)
+  const { site, requestId } = request
+  const { sessionId, finishCode } = await approve(saved, request)
+  await needsCode(site, requestId)
+  const result = ok(await finish(site, requestId, finishCode))
   assert.equal(result.status, 'granted')
   assert.equal(result.session.sku, saved.sku)
   assert.equal(result.session.sessionEndsAt,
@@ -110,15 +141,16 @@ test('Fieldwork requires explicit approval after payment and reopens only in the
   await locked(order.site, '/content?track=summit-bells')
   const original = await access(order, order.site)
   const { phone, orderId } = order
-  ok(await phone.post('approve', { proof: original.proof }))
-  assert.equal(ok(await exchange(order.site, original.requestId)).status, 'granted')
+  const initial = await approve(order, original)
+  await needsCode(order.site, original.requestId)
+  assert.equal(ok(await finish(order.site, original.requestId, initial.finishCode)).status, 'granted')
   const next = browser('fieldwork')
   await locked(next)
   const { proof, requestId } = await access(order, next)
-  const { sessionId } = ok(await phone.post('approve', { proof }))
+  const { sessionId, finishCode } = await approve(order, { proof })
   denied(await exchange(browser('fieldwork'), requestId))
-  await locked(next)
-  const grant = ok(await exchange(next, requestId))
+  await needsCode(next, requestId)
+  const grant = ok(await finish(next, requestId, finishCode))
   assert.equal(grant.session.entitlementEndsAt, null)
   const pack = await next.send('/content')
   assert.equal(pack.status, 200)
@@ -241,23 +273,29 @@ test('Proof, cookie and item cannot cross storefronts. Modified approvals never 
     b.proof
   ]) denied(await b.phone.post('approve', { proof: invalid }))
   await locked(reading.site)
-  ok(await b.phone.post('approve', { proof }))
-  assert.equal(ok(await exchange(reading.site, reading.requestId)).status, 'granted')
+  const { finishCode } = await approve(b, reading)
+  assert.equal(ok(await finish(reading.site, reading.requestId, finishCode)).status, 'granted')
 })
 
-test('Concurrent approvals, lost exchange reply, retry limit and fixed session deadline', async () => {
+test('Concurrent approvals, lost finish reply, retry limit and fixed session deadline', async () => {
   const order = await purchase('folio')
   const { site, proof, requestId } = await access(order)
-  const approve = () => order.phone.post('approve', { proof })
-  const replies = await Promise.all([approve(), approve()])
+  const submit = () => order.phone.post('approve', { proof })
+  const replies = await Promise.all([submit(), submit()])
   assert.equal(replies.filter(r => r.ok).length, 1)
   denied(replies.find(r => !r.ok), 'replay')
+  const { finishCode } = replies.find(r => r.ok)
+  await needsCode(site, requestId)
   const oldCookie = site.cookie()
-  const grant = ok(await exchange(site, requestId))
+  const grant = ok(await finish(site, requestId, finishCode))
+  assert.equal(grant.status, 'granted')
   now += 30_000
+  // The response (including Set-Cookie) was lost. The original flow cookie can recover the same grant.
   const replay = browser('folio')
   const repeat = ok(await replay.post('exchange', { requestId }, { cookie: oldCookie }))
   assert.deepEqual(repeat, grant)
+  assert.ok(replay.cookie() && site.cookie().split('; ').includes(replay.cookie()),
+    'Exchange must reissue the same session cookie')
   assert.equal(ok(await replay.post('session', { sku: order.sku })).session.sessionEndsAt, grant.session.sessionEndsAt)
   now += 90_000
   denied(await exchange(site, requestId))
@@ -265,6 +303,107 @@ test('Concurrent approvals, lost exchange reply, retry limit and fixed session d
   now = grant.session.sessionEndsAt
   await locked(site)
   await locked(replay)
+})
+
+test('A withheld code keeps the original browser locked and a forwarded code cannot open another browser', async () => {
+  const order = await purchase('fieldwork')
+  const request = await access(order)
+  const { site, requestId } = request
+  const { finishCode } = await approve(order, request)
+  denied(await order.phone.post('challenge', { requestId }), 'replay')
+  const other = browser('fieldwork')
+  for (let i = 0; i < 3; i++) {
+    denied(await finish(other, requestId, finishCode), 'denied')
+    await needsCode(site, requestId)
+  }
+  await locked(other)
+  denied(await site.post('session', { sku: order.sku }), 'locked')
+  const grant = ok(await finish(site, requestId, finishCode))
+  assert.equal(grant.status, 'granted')
+  denied(await finish(site, requestId, finishCode))
+  denied(await finish(other, requestId, finishCode))
+  assert.deepEqual(ok(await exchange(site, requestId)), grant)
+  await locked(other)
+})
+
+test('A server restart preserves a pending finish, its original deadline and its attempt counter', async () => {
+  const order = await purchase('folio')
+  const first = await access(order)
+  const second = await access(order)
+  const late = await access(order)
+  const valid = await approve(order, first)
+  const limited = await approve(order, second)
+  const expired = await approve(order, late)
+  const wrong = limited.finishCode === '00000000' ? '00000001' : '00000000'
+  denied(await finish(second.site, second.requestId, wrong), 'invalidCode')
+  await servers.close()
+  servers = undefined
+  now += 119_000
+  servers = await start()
+  await needsCode(first.site, first.requestId)
+  const result = ok(await finish(first.site, first.requestId, valid.finishCode))
+  assert.equal(result.status, 'granted')
+  assert.equal(result.session.sessionEndsAt, now + 900_000)
+  denied(await finish(second.site, second.requestId, wrong), 'invalidCode')
+  denied(await finish(second.site, second.requestId, wrong), 'attemptsExceeded')
+  denied(await finish(second.site, second.requestId, limited.finishCode))
+  now += 1_000
+  denied(await finish(late.site, late.requestId, expired.finishCode), 'expired')
+  await locked(second.site)
+  await locked(late.site)
+  assert.equal((await first.site.send('/content')).status, 200)
+})
+
+test('Three incorrect entries exhaust this request without ending the purchase', async () => {
+  const order = await purchase('folio')
+  const attempt = await access(order)
+  const { site, requestId } = attempt
+  const { finishCode } = await approve(order, attempt)
+  const incorrect = finishCode === '00000000' ? '00000001' : '00000000'
+  for (const error of ['invalidCode', 'invalidCode', 'attemptsExceeded']) {
+    denied(await finish(site, requestId, incorrect), error)
+    await locked(site)
+  }
+  denied(await finish(site, requestId, finishCode))
+  denied(await exchange(site, requestId))
+  assert.equal((await status(order)).status, 'active')
+  assert.equal((await restore(order)).session.sku, order.sku)
+})
+
+test('A late finish cannot survive cancellation, expiry, wallet closure or a superseding request', async () => {
+  const order = await purchase('folio')
+  for (const stop of ['cancel', 'expire', 'close', 'replace', 'logout']) {
+    const attempt = await access(order)
+    const { site, requestId } = attempt
+    const { finishCode, sessionId } = await approve(order, attempt)
+    await needsCode(site, requestId)
+    if (stop === 'expire') now += 120_000
+    if (stop === 'cancel') ok(await site.post('cancel', { requestId }))
+    if (stop === 'replace') await access(order, site)
+    if (stop === 'logout') ok(await site.post('logout', { sku: order.sku }))
+    if (stop === 'close') {
+      const { challenge } = ok(await order.phone.post('close-request', { orderId: order.orderId, sessionId }))
+      ok(await order.phone.post('close', { proof: order.key.prove(challenge) }))
+    }
+    denied(await finish(site, requestId, finishCode), stop === 'expire' ? 'expired' : undefined)
+    denied(await exchange(site, requestId))
+    await locked(site)
+  }
+  assert.equal((await status(order)).status, 'active')
+})
+
+test('A completed finish followed by a cancellation cannot be replayed to regain access', async () => {
+  const order = await purchase('fieldwork')
+  const attempt = await access(order)
+  const { site, requestId } = attempt
+  const { finishCode } = await approve(order, attempt)
+  const attempts = await Promise.all([finish(site, requestId, finishCode), finish(site, requestId, finishCode)])
+  assert.equal(attempts.filter(reply => reply.ok && reply.status === 'granted').length, 1)
+  denied(attempts.find(reply => !reply.ok))
+  ok(await site.post('cancel', { requestId }))
+  denied(await exchange(site, requestId))
+  denied(await finish(site, requestId, finishCode))
+  await locked(site)
 })
 
 test('Cancellation, refusal, expired attempt and logout leave the paid order recoverable', async () => {
@@ -289,9 +428,11 @@ for (const state of ['refund', 'revoked']) {
     const order = await purchase('folio')
     const first = await restore(order)
     const second = await access(order)
-    ok(await order.phone.post('approve', { proof: second.proof }))
+    const { finishCode } = await approve(order, second)
+    await needsCode(second.site, second.requestId)
     await servers.issuers.folio.setStatus(order.orderId, state)
     assert.equal((await status(order)).status, state)
+    denied(await finish(second.site, second.requestId, finishCode), 'denied')
     denied(await exchange(second.site, second.requestId), 'denied')
     await locked(first.site)
     await locked(second.site)
@@ -323,8 +464,10 @@ test('Sandbox wallet WebCrypto signer interoperates with the issuer and origin c
   ok(await site.post('simulate', { requestId }))
   const request = ok(await site.post('requests', { sku })).challenge
   const approval = await sign(keys.privateKey, { ...request, orderId: enrollment.orderId })
-  ok(await phone.post('approve', { proof: approval }, { origin }))
-  assert.equal(ok(await exchange(site, request.requestId)).status, 'granted')
+  const { finishCode } = ok(await phone.post('approve', { proof: approval }, { origin }))
+  await needsCode(site, request.requestId)
+  denied(await site.post('finish', { requestId: request.requestId, finishCode }, { origin }))
+  assert.equal(ok(await finish(site, request.requestId, finishCode)).status, 'granted')
 })
 
 test('Testnet configuration refuses simulation, sandbox records and browser wallet calls offline', async () => {

@@ -11,7 +11,8 @@ const wallet = new Map([
 ])
 const browser = new Map([
   ['checkout', ['sku']], ['requests', ['sku']], ['cancel', ['requestId']],
-  ['exchange', ['requestId']], ['simulate', ['requestId']], ['session', ['sku']], ['logout', ['sku']]
+  ['exchange', ['requestId']], ['finish', ['requestId', 'finishCode']],
+  ['simulate', ['requestId']], ['session', ['sku']], ['logout', ['sku']]
 ])
 const statuses = {
   badRequest: 400, unsupported: 404, method: 405, expired: 410,

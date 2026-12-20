@@ -86,6 +86,12 @@ export async function exercise(service, offer, decision, { returnDay = 22, state
         if (answer === 'timeout') now = challenge.expiresAt
         const approval = await wallet.post('approve', { proof: key.prove(challenge, { orderId }) })
         if (!approval.ok) return approval
+        // This controlled example plays both actors. An actual buyer reads this
+        // value on the wallet and enters it on the original browser.
+        const waiting = ok(await browser.post('exchange', { requestId }))
+        if (waiting.status !== 'finishRequired' || (await browser.send('/resource')).status !== 403)
+          throw Error('The browser opened before the finish step')
+        return browser.post('finish', {requestId, finishCode: approval.finishCode})
       }
       return browser.post('exchange', { requestId })
     }

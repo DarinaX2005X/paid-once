@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
 import { createIssuer } from '../packages/issuer/index.mjs'
+import { localKey } from '../packages/issuer/vault.mjs'
 import { root, headers, reply, json, asset, qrBundle, androidNotes } from './static.mjs'
 import runLicense from '../lab/fieldwork.mjs'
 import runMembership from '../lab/folio.mjs'
@@ -93,7 +94,7 @@ async function deliver(id, issuer, req, res) {
 export async function startServers({
   mode = 'sandbox',
   ports = {},
-  dataDir = mode === 'testnet' ? join(homedir(), '.paid-once') : join(root, '.runtime'),
+  dataDir = mode === 'testnet' ? join(homedir(), '.paid-once', 'vault') : join(root, '.runtime', 'vault'),
   now = Date.now,
   createObserver,
   observeIntervalMs = 25000,
@@ -214,6 +215,8 @@ export async function startServers({
         network: mode,
         now,
         dbPath: join(dir, 'issuer.sqlite'),
+        finishKey: localKey(join(dir, 'issuer.sqlite'), 'finish'),
+        requireFinishCode: true,
         walletOrigin: mode === 'sandbox' ? origins.wallet : undefined,
         reserveReceiver:
           mode === 'sandbox'

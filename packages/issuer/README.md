@@ -1,8 +1,8 @@
 # Paid Once issuer
 
-A merchant installs this package at the same origin as its checkout and protected resources. A returning customer can approve one new browser with the wallet key enrolled before payment. Each merchant keeps its own records and decides which rights remain active.
+A merchant installs this package at the same origin as its checkout and protected resources. A returning customer approves one new browser with the enrolled wallet and enters a one-time code on that browser. Each merchant keeps its own records and decides which rights remain active.
 
-This private workspace package uses Node 22.15+ with ES modules and built-in SQLite. Node 22 may print an experimental SQLite warning. No npm runtime dependencies. See the [type declarations](index.d.ts), [HTTP contract](../../docs/contract.md), [merchant servers](../../tools/server.mjs) and [package tests](test/issuer.test.mjs).
+This private workspace package uses Node 22.15+ with ES modules and SQLite. Install the [package dependencies](package.json) from the workspace root. See the [type declarations](index.d.ts), [HTTP contract](../../docs/contract.md), [merchant servers](../../tools/server.mjs) and [package tests](test/issuer.test.mjs).
 
 ## Mount a merchant
 
@@ -78,16 +78,26 @@ Use `issuer.setStatus(orderId, 'refund')` or `issuer.setStatus(orderId, 'revoked
 
 ## Consent and failures
 
-- Compare both screens on a request the buyer initiated. A forwarded live code can still trick the buyer into approving somebody else's browser. Do not use codes from a message or support call.
-- Verify a purpose-specific ES256 compact signature against the exact stored challenge. Only enrollment accepts a proposed public key. All other operations use the previously bound key. Requests last two minutes. An enrolled invoice has a separate 30-minute payment window.
-- An approval permits one browser to exchange its flow cookie for a session. A retry with the same flow and request recovers the same session through the original challenge deadline, including after a process restart. The issuer stores hashes of the flow and session tokens. Wallet session IDs alone cannot authorize browser access.
-- An expired request needs fresh consent. A session lasts up to 15 minutes and ends earlier at the original entitlement deadline. Check the current right at approval, exchange and delivery. The browser gets a generic denial for a private failure. Order-specific status requires a valid wallet signature.
-- End the session on shared machines. Browser cookies authenticate a profile. A copied cookie or compromised device can expose access. Seed recovery cannot recreate the independent order key.
+**Compare first.** The six-digit comparison code is visible on both screens. Check the product and exact merchant origin on a request you initiated. Approval requires a purpose-specific ES256 compact signature against the exact stored challenge. Only enrollment accepts a proposed public key. Other signed operations use the previously bound key.
+
+**Finish on your own browser.** The wallet receives a separate eight-digit `finishCode` in the successful `/approve` response. Never forward it, read it to support or enter it through a link someone else sent. A forwarded QR and wallet approval alone cannot open access. A live phishing page could still trick someone into relaying the final code too.
+
+| Browser action | Expected result |
+|---|---|
+| Poll `/exchange` with the original flow cookie | `waiting` before approval, then `finishRequired`. No code, token or private order details are returned at this stage. |
+| POST `/finish` with `{ requestId, finishCode }` | Pass all eight digits as a string, including leading zeros. The issuer checks the exact browser flow, original deadline, current right and code in one transaction. A successful result has `status: "granted"`, session metadata and an HttpOnly cookie. |
+| Enter a wrong code | The first two attempts return `invalidCode`. A third returns `attemptsExceeded` and closes the request. Start a fresh restore. Attempts from another browser cannot consume the original browser's tries. |
+| Lose the response after a successful finish | Retry `/exchange` with the original flow cookie before request expiry. The same session and deadline are returned. A second `/finish` is denied. |
+| Lose the wallet's code before finishing, cancel or time out | Start a fresh restore. Neither the order nor the term changes. |
+
+Requests last two minutes from creation. Approval and retries never extend that window. An enrolled invoice has a separate 30-minute payment window. A browser session lasts up to 15 minutes and ends earlier at the original entitlement deadline. The browser gets a generic denial for a private failure. Order-specific status requires a valid wallet signature. End the session on shared machines. A copied cookie or compromised browser can expose active access. Seed recovery cannot recreate the independent order key.
+
+**Key management.** The issuer persists a request-bound HMAC verifier and remaining attempts. It never persists the raw code. Supply a dedicated random 32-byte `finishKey` Buffer from your merchant's secret store to preserve unfinished approvals across restarts. Keep it separate from the database key and wallet keys. Without it the issuer generates a new key each time it opens, so an unfinished approval needs a fresh request after restart. Already issued sessions and lost-response retries still work within their deadlines. The finish step is mandatory. A configuration that tries to disable it is rejected. See [key storage and migration](../../docs/storage.md) before moving any ledger.
 
 ## Operate and test
 
 Run `node --test test/issuer.test.mjs` from this package. Tests use ephemeral keys, SQLite files, a controlled clock and synthetic receipt data. No live chain or hardware is exercised.
 
-Use a dedicated, access-controlled database per merchant. SQLite stores merchant records in plaintext, including amounts, order public keys and receipt identifiers. Restrict the database directory and its backups, including SQLite WAL files. The pilot removes expired sessions and stale requests on later API activity. It keeps order and receipt records for reconciliation. Define retention, encrypted storage, backup, deletion and dispute policies before deployment.
+Use a dedicated, access-controlled database per merchant. Disk ledgers are encrypted and contain amounts, order public keys and receipt identifiers. Restrict the database directory, keys and backups. The pilot removes expired sessions and stale requests on later API activity. It keeps order and receipt records for reconciliation. Define retention, encrypted storage, backup, deletion and dispute policies before deployment.
 
 The handler enforces exact origin and Host checks, host-only HttpOnly SameSite=Strict cookies, Secure on HTTPS, bounded JSON and a sandbox-only wallet CORS allowlist. Use trusted HTTPS and dedicated hostnames outside the loopback trial. Other ports on the same hostname may receive that host's cookies. Disable proxy logging of headers, bodies and sensitive query parameters. Put request, connection and checkout rate limits at the edge. The synchronous database design is for a single merchant pilot. Load testing, security review, production deployment, mainnet and lost-device recovery are outside this package's evidence.

@@ -14,6 +14,8 @@ export interface Offer {
 export interface IssuerOptions {
   /** SQLite filename, or ':memory:' for disposable tests. */
   dbPath: string
+  /** Optional 32-byte encryption key. Disk storage otherwise uses a managed key. */
+  dbKey?: Buffer
   /** Exact canonical HTTPS origin. HTTP limited to loopback development. */
   origin: string
   network: Network
@@ -22,6 +24,10 @@ export interface IssuerOptions {
   reserveReceiver: (order: { orderId: string, sku: string }) => string
   /** Exact browser test wallet origin. Ignored on testnet. */
   walletOrigin?: string
+  /** The final browser confirmation is mandatory. */
+  requireFinishCode?: true
+  /** Private per-issuer 32-byte key. Defaults to a fresh key on each open. */
+  finishKey?: Buffer
   /** Unix milliseconds, normally Date.now. */
   now?: () => number
 }
