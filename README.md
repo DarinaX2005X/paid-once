@@ -1,3 +1,5 @@
+<p align="center"><a href="https://www.youtube.com/watch?v=olzL3l1l0HE"><strong>Watch the full demo on YouTube · 1080p</strong></a></p>
+
 <p align="center">
   <a href="https://paid-once-zec.vercel.app/"><img src="docs/screens/banner.png" width="100%" alt="Paid Once — permanent licenses and time-limited access"></a>
 </p>
@@ -11,7 +13,6 @@
 
 <p align="center">
   <a href="https://paid-once-zec.vercel.app/"><strong>Open live demo</strong></a> ·
-  <a href="https://paid-once-zec.vercel.app/demo.mp4">Watch 90 seconds</a> ·
   <a href="https://paid-once-zec.vercel.app/#examples"><strong>Run both stores</strong></a> ·
   <a href="https://github.com/DarinaX2005X/paid-once/releases/download/v0.2.0-testnet/Paid-Once-Testnet.apk"><strong>Download Android APK</strong></a>
 </p>
@@ -114,4 +115,4 @@ The Android pilot trusts two fixed local merchant origins. Never relay a finish 
 
 ## 8. Demo
 
-[Watch the film](https://paid-once-zec.vercel.app/demo.mp4) · [Open Paid Once](https://paid-once-zec.vercel.app/) · [Android walkthrough](https://paid-once-zec.vercel.app/#wallet) · [Testnet build](https://github.com/DarinaX2005X/paid-once/releases/tag/v0.2.0-testnet)
+[Watch the full demo on YouTube in 1080p](https://www.youtube.com/watch?v=olzL3l1l0HE) · [Open Paid Once](https://paid-once-zec.vercel.app/) · [Android walkthrough](https://paid-once-zec.vercel.app/#wallet) · [Testnet build](https://github.com/DarinaX2005X/paid-once/releases/tag/v0.2.0-testnet)
