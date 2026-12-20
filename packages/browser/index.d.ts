@@ -36,6 +36,8 @@ export interface ClientOptions {
   onGranted?: (session: Session) => void
 }
 export interface MountOptions extends ClientOptions {
+  /** Operator-configured sandbox loopback origin, independent of the order. */
+  walletOrigin?: string
   title?: string
   description?: string
   checkoutLabel?: string

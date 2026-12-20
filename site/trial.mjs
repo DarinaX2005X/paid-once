@@ -64,10 +64,16 @@ const report = {
     'Payment pending',
     'The issuer has no confirmed payment. Wait for confirmation before trying again.',
   ],
-  refund: ['Refunded', 'The publisher refunded this purchase. A valid wallet approval cannot reopen it.'],
+  refund: [
+    'Refunded',
+    'The publisher refunded this purchase. A valid wallet approval cannot reopen it.',
+  ],
   revoked: ['Key revoked', 'The publisher withdrew access for this purchase key.'],
   ended: ['Access ended', 'The original term has elapsed. Restoring cannot start a new term.'],
-  expired: ['Request expired', 'The approval arrived after two minutes. Try again with a fresh request.'],
+  expired: [
+    'Request expired',
+    'The approval arrived after two minutes. Try again with a fresh request.',
+  ],
   declined: ['Buyer declined', 'The wallet withheld approval. A new request requires a new decision.'],
 }
 const days = (n) => n + (n === 1 ? ' day' : ' days')
@@ -89,7 +95,7 @@ export function mountTrial(root) {
   root.innerHTML = `<section class="trial">
     <div class="heading">
       <h1>Try your own product</h1>
-      <p>Test your own access rules in the offline model. The wallet, clock and payment are simulated. See the <a href="#quickstart">SDK quickstart</a> to run separate services.</p>
+      <p>Run your rules through the issuer SDK. Each test uses fresh browser sessions, a test wallet and a simulated payment. We never contact the domain you enter.</p>
     </div>
     <div class="t-lab">
       <form class="t-form" novalidate autocomplete="off">
@@ -128,14 +134,17 @@ export function mountTrial(root) {
     </div>
     <div class="t-export">
       <div>
-        <h2>Export your SDK offer</h2>
-        <p>Use this offer in the Node issuer. Set the price in zatoshis. The offline trial above tests access rules independently of price.</p>
+        <h2>Run your own checkout</h2>
+        <p>Save the offer next to package.json in the extracted <a href="/paid-once.zip" download>web SDK</a>. Use Node.js 22.15 or newer. One zatoshi is one hundred-millionth of a ZEC.</p>
         <label class="t-price">Price in zatoshis<input data-price type="text" value="125000" inputmode="numeric" maxlength="16" required></label>
         <p data-price-error role="status"></p>
-        <button class="soft" data-config>${icon('download')}Save offer.mjs</button>
+        <button class="action" data-profile>${icon('download')}Save offer.json</button>
+        <pre class="t-command">npm ci
+npm run merchant -- offer.json</pre>
+        <p>This starts an isolated checkout and browser test wallet on your computer. Each paid order gets its own license. The Android pilot trusts only its two configured issuers.</p>
       </div>
       <div class="t-source">
-        <div><strong>offer.mjs</strong></div>
+        <div><strong>offer.mjs</strong><button data-config>${icon('download', 16)}Save module</button></div>
         <pre tabindex="0" aria-label="SDK offer"><code data-sdk></code></pre>
       </div>
     </div>
@@ -164,7 +173,11 @@ export function mountTrial(root) {
   const text = (key, value) => {
     get(key).textContent = value
   }
-  let offer, code, sdkCode
+  let offer,
+    code,
+    sdkCode,
+    profile,
+    runNumber = 0
 
   function configure() {
     const amountZat = get('price').value.trim()
@@ -175,14 +188,16 @@ export function mountTrial(root) {
       'price-error',
       validPrice ? '' : 'Enter a positive whole amount up to 2,100,000,000,000,000 zatoshis.',
     )
-    get('config').disabled = !valid
+    get('config').disabled = get('profile').disabled = !valid
     if (!valid) {
       sdkCode = ''
+      profile = null
       text('sdk', '// Complete the offer and price to export.')
       return
     }
     const { origin, title, sku, days: durationDays } = offer
     const config = { sku, title, amountZat, durationDays }
+    profile = { origin, offer: config }
     sdkCode = `// Import from your server entry point.
 // Supply dbPath, network and reserveReceiver separately.
 export const origin = ${JSON.stringify(origin)}
@@ -193,7 +208,6 @@ export const offer = ${JSON.stringify(config, null, 2)}
 `
     get('sdk').innerHTML = highlight(sdkCode)
   }
-  get('price').oninput = configure
 
   function refresh(result = null) {
     const fixed = fields.rule.value === 'fixed'
@@ -207,10 +221,14 @@ export const offer = ${JSON.stringify(config, null, 2)}
       validHost ? '' : 'Enter a hostname like studio.example without a protocol or path.',
     )
     fields.title.setCustomValidity(
-      title && !/[\x00-\x1f\x7f]/.test(title) ? '' : 'Add a product name without control characters.',
+      title && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(title)
+        ? ''
+        : 'Add a product name without control characters.',
     )
     fields.sku.setCustomValidity(
-      /^[a-zA-Z0-9_-]+$/.test(sku) ? '' : 'Use letters, digits, hyphens or underscores for the product ID.',
+      /^[a-zA-Z0-9_-]+$/.test(sku)
+        ? ''
+        : 'Use letters, digits, hyphens or underscores for the product ID.',
     )
     const state = fields.state.value
     const legacy = state === 'legacy'
@@ -245,15 +263,14 @@ export const offer = ${JSON.stringify(config, null, 2)}
         ? 'This order predates the integration. The wallet never saved a key for it.'
         : 'Enroll a unique key in the wallet before payment. The merchant confirms the payment before granting access.',
     )
-    text('state', result?.ok ? 'Access restored' : result ? 'Access unavailable' : 'New browser')
-    const remaining =
-      result?.expiresAt == null
-        ? 'Permanent access'
-        : days(Math.ceil((result.expiresAt - Date.UTC(2026, 10, 28, 12)) / 86_400_000) - offer.returnDay) +
-          ' left'
+    text(
+      'state',
+      result?.status === 'granted' ? 'Access restored' : result ? 'Access unavailable' : 'New browser',
+    )
+    const remaining = result?.daysLeft == null ? 'Permanent access' : days(result.daysLeft) + ' left'
     text(
       'substate',
-      result?.ok
+      result?.status === 'granted'
         ? remaining
         : result
           ? 'No session opened'
@@ -265,7 +282,8 @@ export const offer = ${JSON.stringify(config, null, 2)}
     )
     get('run').innerHTML = icon('restore') + (result ? 'Run again' : 'Restore purchase')
     get('source').innerHTML = code ? highlight(code) : '// Complete the offer to generate your example.'
-    get('run').disabled = get('save').disabled = get('copy').disabled = !valid
+    get('save').disabled = get('copy').disabled = !valid
+    get('run').disabled = !profile
     let summary = [
       'Ready to test',
       'Select Restore purchase to run this offer against the simulated wallet.',
@@ -278,28 +296,66 @@ export const offer = ${JSON.stringify(config, null, 2)}
           returnDay: 'Enter a whole number from 0 to 36,500 days since checkout.',
         }[error.name] ?? error.validationMessage,
       ]
-    if (result)
-      summary = result.ok
-        ? [
-            'Session granted',
-            'The issuer opened access to ' +
-              result.access.resource +
-              ' for 15 minutes. The original purchase terms stay unchanged.',
-          ]
-        : report[result.code]
+    if (valid && !profile) summary = ['Check the price', 'Enter a valid number of zatoshis below.']
+    if (result) {
+      const granted = result.status === 'granted'
+      if (granted && result.resourceStatus === 200 && result.deadlinePreserved) {
+        summary = [
+          'HTTP 200 · Session granted',
+          'The issuer opened access for this browser. The original terms stayed unchanged.',
+        ]
+      } else if (!granted && result.resourceStatus === 403 && report[result.status]) {
+        const [title, detail] = report[result.status]
+        summary = ['HTTP 403 · ' + title, detail]
+      } else summary = ['Check unavailable', 'Retry the local issuer or restart the SDK server.']
+    }
     text('outcome', summary[0])
     text('detail', summary[1])
-    $('.t-result').dataset.verdict = !valid || (result && !result.ok) ? 'closed' : result ? 'open' : 'ready'
-    $('[data-state]').parentElement.classList.toggle('t-granted', !!result?.ok)
+    $('.t-result').dataset.verdict =
+      !profile || (result && result.status !== 'granted') ? 'closed' : result ? 'open' : 'ready'
+    $('[data-state]').parentElement.classList.toggle('t-granted', result?.status === 'granted')
     get('copy').innerHTML = icon('copy', 16) + 'Copy code'
   }
 
-  form.oninput = decision.onchange = () => refresh()
+  form.oninput =
+    decision.onchange =
+    get('price').oninput =
+      () => {
+        runNumber++
+        refresh()
+      }
   form.onsubmit = (e) => {
     e.preventDefault()
     get('run').click()
   }
-  get('run').onclick = () => refresh(runTrial(offer))
+  get('run').onclick = async () => {
+    if (!profile || get('run').disabled) return
+    const version = ++runNumber
+    get('run').disabled = true
+    text('outcome', 'Checking the merchant')
+    text('detail', 'Waiting for a protected response.')
+    try {
+      const response = await fetch('/lab/verify', {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          profile,
+          state: offer.state,
+          decision: offer.response ?? 'approve',
+          returnDay: offer.returnDay,
+        }),
+        signal: AbortSignal.timeout(12000),
+      })
+      if (!response.ok) throw Error('Issuer unavailable')
+      const result = await response.json()
+      if (version === runNumber) refresh(result)
+    } catch {
+      if (version === runNumber) refresh({ status: 'unavailable' })
+    }
+  }
   function saveFile(code, name) {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
@@ -309,6 +365,7 @@ export const offer = ${JSON.stringify(config, null, 2)}
   }
   get('save').onclick = () => saveFile(code, 'my-offer.mjs')
   get('config').onclick = () => saveFile(sdkCode, 'offer.mjs')
+  get('profile').onclick = () => saveFile(JSON.stringify(profile, null, 2) + '\n', 'offer.json')
   get('copy').onclick = async () => {
     const button = get('copy')
     const source = code

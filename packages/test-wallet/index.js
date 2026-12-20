@@ -1,9 +1,22 @@
 import { orders, find, update, reserve, sign } from './storage.js'
 
-const allowed = new Set(['http://127.0.0.1:4211', 'http://localhost:4232'])
+let allowed = new Set()
+async function trustedOrigins() {
+  const response = await fetch('/trusted-origins.json', {
+    mode:'same-origin', credentials:'omit', redirect:'error', cache:'no-store',
+    referrerPolicy:'no-referrer', signal: AbortSignal.timeout(5000)
+  })
+  check(response.ok, 'trust')
+  const { origins } = await response.json()
+  check(Array.isArray(origins) && origins.length > 0 && origins.every(origin =>
+    typeof origin === 'string' && /^http:\/\/(localhost|127\.0\.0\.(1|4)):[1-9]\d{0,4}$/.test(origin) &&
+    new URL(origin).origin === origin), 'trust')
+  return new Set(origins)
+}
 const page = document.querySelector('#page')
 const errors = {
-  unknown: 'Only the two local sandbox sites are trusted. No request was sent.',
+  unknown: 'This site is outside the local sandbox. No merchant request was sent.',
+  trust: 'Unable to load the local merchant list. No merchant request was sent.',
   invalid: 'The request does not match the saved merchant or item. Do not continue.',
   invoice: 'The invoice could not be verified. Do not send money.',
   expired: 'Start a fresh request on the merchant site. The purchase itself has not changed.',
@@ -117,8 +130,10 @@ async function openRequest(value) {
   if (enroll) check(validId(c.orderId))
   const matches = enroll ? [] : (await orders()).filter(row => row.origin === origin && row.sku === c.sku &&
     row.title === c.title && row.durationDays === c.durationDays && row.network === 'sandbox')
+    .sort((a, b) => b.savedAt - a.savedAt)
   show(enroll ? 'Save this purchase?' : 'Open in this browser?')
-  const box = ticket(c, term(c) + (enroll ? ' · ' + Number(c.amountZat) / 1e8 + ' TAZ' : ''))
+  const price = (Number(c.amountZat) / 1e8).toFixed(8).replace(/\.?0+$/, '')
+  const box = ticket(c, term(c) + (enroll ? ' · ' + price + ' TAZ' : ''))
   element(box, 'b', c.matchCode)
   if (!enroll && !matches.length) {
     message(errors.missingKey)
@@ -159,7 +174,7 @@ async function bind(c) {
     Object.keys(row.publicKey).every(k => invoice.publicKey?.[k] === row.publicKey[k]), 'invoice')
   await update(row, saved => saved.status === 'saving' ? {...saved, status:'pending'} : saved)
   show('Purchase saved')
-  ticket(row, 'Waiting for payment')
+  ticket(row, 'Waiting for payment · Order ending ' + row.orderId.slice(-6))
   message('Return to the merchant tab and select Simulate payment. You’ll review a separate request to open access.')
   homeButton()
 }
@@ -211,12 +226,12 @@ function details(row, note) {
 
 async function home() {
   show('Saved purchases')
-  const rows = (await orders()).sort((a, b) => b.savedAt - a.savedAt)
+  const rows = (await orders()).filter(row => allowed.has(row.origin)).sort((a, b) => b.savedAt - a.savedAt)
   if (!rows.length) message('Use Buy on a connected sandbox site to save your first purchase.')
   for (const row of rows) {
     const entry = action('', () => details(row), 'entry')
     element(entry, 'strong', row.title)
-    element(entry, 'span', new URL(row.origin).host + ' · ' + statuses[row.status])
+    element(entry, 'span', new URL(row.origin).host + ' · ' + statuses[row.status] + ' · ' + row.orderId.slice(-6))
   }
   const form = element(page, 'form')
   const label = element(form, 'label', 'Paste a merchant request')
@@ -239,7 +254,9 @@ async function home() {
 const launch = () => run(async () => {
   const hash = location.hash.slice(1)
   history.replaceState(null, '', '/')
-  check(location.origin === 'http://127.0.0.2:4213' && window.isSecureContext && crypto.subtle, 'storage')
+  check(/^http:\/\/127\.0\.0\.(2|5):\d+$/.test(location.origin) && window.isSecureContext && crypto.subtle, 'storage')
+  allowed = new Set()
+  try { allowed = await trustedOrigins() } catch { throw new Error('trust') }
   if (!hash) return home()
   let locator
   try { locator = decodeURIComponent(hash) } catch { throw new Error('unknown') }

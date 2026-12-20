@@ -70,13 +70,13 @@ $('#read').onclick = async () => {
 try {
   const response = await fetch('/config.json', { cache: 'no-store' })
   if (!response.ok) throw new Error()
-  const { sku, title, mode, amountZat, durationDays } = await response.json()
+  const { sku, title, mode, amountZat, durationDays, walletOrigin } = await response.json()
   if (sku !== 'reading-pass' || !Number.isInteger(durationDays) || durationDays < 1 ||
       !['sandbox', 'testnet'].includes(mode) || !/^[1-9]\d*$/.test(amountZat)) throw new Error()
   $('#network').textContent = mode === 'sandbox'
     ? 'Sandbox · Simulated payment only' : 'Zcash testnet · Test coins only'
   access = mountPaidOnce($('#checkout'), {
-    sku, title, mode, watchSession: true,
+    sku, title, mode, walletOrigin, watchSession: true,
     description: 'One payment · No automatic renewal',
     checkoutLabel: 'Buy for ' + Number(amountZat) / 1e8 + ' TAZ',
     onGranted: updateTerm,

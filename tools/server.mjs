@@ -9,8 +9,10 @@ import { createIssuer } from '../packages/issuer/index.mjs'
 import { root, headers, reply, json, asset, qrBundle, androidNotes } from './static.mjs'
 import runLicense from '../lab/fieldwork.mjs'
 import runMembership from '../lab/folio.mjs'
+import { validateProfile } from '../lab/profile.mjs'
+import { exercise } from '../lab/run.mjs'
 
-// The web lab runs only predefined fixtures. Never run submitted code, URL or payment data.
+// Use only local fixtures. Never execute submitted code or connect to a submitted URL.
 async function lab(req, res, origin) {
   if (
     req.method !== 'POST' ||
@@ -24,7 +26,7 @@ async function lab(req, res, origin) {
   let size = 0
   for await (const part of req.iterator({ destroyOnReturn: false })) {
     size += part.length
-    if (size > 512) {
+    if (size > 2048) {
       req.resume()
       return json(res, 413, { ok: false })
     }
@@ -35,6 +37,26 @@ async function lab(req, res, origin) {
     body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
   } catch {
     return json(res, 400, { ok: false })
+  }
+  if (req.url === '/lab/verify') {
+    if (
+      !body ||
+      Object.keys(body).length !== 4 ||
+      !['active', 'pending', 'revoked', 'refund', 'legacy'].includes(body.state) ||
+      !['approve', 'decline', 'timeout'].includes(body.decision) ||
+      !Number.isSafeInteger(body.returnDay) ||
+      body.returnDay < 0 ||
+      body.returnDay > 36500
+    )
+      return json(res, 400, { ok: false })
+    let profile
+    try {
+      profile = validateProfile(body.profile)
+    } catch {
+      return json(res, 400, { ok: false })
+    }
+    const outcome = await exercise('custom', profile.offer, body.decision, body)
+    return json(res, 200, outcome)
   }
   if (
     !body ||
@@ -112,7 +134,7 @@ export async function startServers({
     const issuer = issuers[id]
     headers(res, id === 'wallet' ? [origins.fieldwork, origins.folio] : [])
     if (req.headers.host !== new URL(origins[id]).host) return reply(res, 403, 'Invalid origin')
-    if (id === 'site' && req.url === '/lab/run') {
+    if (id === 'site' && (req.url === '/lab/run' || req.url === '/lab/verify')) {
       if (activeLabs >= 6) return json(res, 429, { ok: false })
       activeLabs++
       try {
@@ -132,8 +154,17 @@ export async function startServers({
       if (file.startsWith('docs/')) return asset(req, res, 'docs', file.slice(5))
       return asset(req, res, 'site', file, true)
     }
-    if (id === 'wallet') return asset(req, res, 'packages/test-wallet', file)
-    if (file === 'config.json') return json(res, 200, { ...offers[id], mode })
+    if (id === 'wallet') {
+      if (file === 'trusted-origins.json')
+        return json(res, 200, { origins: [origins.fieldwork, origins.folio] })
+      return asset(req, res, 'packages/test-wallet', file)
+    }
+    if (file === 'config.json')
+      return json(res, 200, {
+        ...offers[id],
+        mode,
+        walletOrigin: mode === 'sandbox' ? origins.wallet : undefined,
+      })
     if (file === 'content') return deliver(id, issuer, req, res)
     if (file.startsWith('sdk/')) return asset(req, res, 'packages/browser', file.slice(4))
     if (file === 'vendor/qr.js') return reply(res, 200, qr, 'text/javascript; charset=utf-8')

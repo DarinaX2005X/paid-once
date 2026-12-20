@@ -83,6 +83,12 @@ const methods = [
   ],
   [
     'Issuer',
+    'issuer.resolvePurchase(req, sku)',
+    'Recover a specific license for the same product.',
+    'Returns null or a live session and its merchant-private orderId. Use that reference only inside your server to look up the original license. Never accept a customer-supplied order ID as authority or serialize this entire result. The merchant runner demonstrates two independent buyers of the same SKU.',
+  ],
+  [
+    'Issuer',
     'issuer.observe(event)',
     'Record one payment observation from your own scanner.',
     'The trusted merchant event carries orderId, receiver, network, pool, txid, outputIndex, amountZat, blockHeight, blockHash, tipHeight, synced and removed. Use a decimal string for zatoshis and 64 lowercase hex digits for each hash. The issuer can return confirmed, pending, duplicate or suspended, or an error code. The pilot checks three confirmations. Never expose this method as a public receipt endpoint.',

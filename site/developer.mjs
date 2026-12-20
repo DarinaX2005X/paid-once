@@ -86,13 +86,15 @@ function quickstart(root) {
   sources.browser = widgetCode('fieldwork')
   sources.html = widgetHTML
   sources.guard = guardCode
+  sources.custom = 'npm run merchant -- offer.json'
   sources.issuer = `import { createIssuer } from './packages/issuer/index.mjs'
 import { randomBytes } from 'node:crypto'
 
 ${sources.offer}
 
 const issuer = createIssuer({
-  origin: 'https://studio.example',
+  origin: 'http://127.0.0.4:4244',
+  walletOrigin: 'http://127.0.0.5:4245',
   dbPath: './orders.sqlite',
   network: 'sandbox',
   offers: [offer],
@@ -112,12 +114,17 @@ const issuer = createIssuer({
  <p>Open <a href="#examples">Examples</a> or run the commands below in another terminal. Each example starts an isolated issuer, saves the purchase, simulates confirmation and asks the wallet to approve a new browser 22 days later.</p>
  ${source('runLab', 'Terminal')}
  <p>The license stays permanent. The timed offer keeps eight days. Declining leaves the resource locked. These examples use the actual SDK with a test holder and simulated settlement. No funds move.</p>
+ <h2>Try your own checkout</h2>
+ <p>Choose <a href="#trial">Try SDK</a>. Enter your product and save <b>offer.json</b> next to package.json in the extracted SDK. Run this in a second terminal.</p>
+ ${source('custom', 'Terminal')}
+ <p>Open the local checkout address printed by the command. Save the purchase in the browser wallet, simulate payment and approve access. End the session, then restore. You should see the same license. Another buyer of that product gets a different one.</p>
+ <p>The sandbox binds a dedicated pair of loopback origins. It never contacts your domain. The Android test build has its own narrower trust list.</p>
  <h2>Define a merchant offer</h2>
- <p>Adapt these excerpts to your checkout. Use the exact origin of your service, a dedicated database outside the public directory and a unique receiver per order. The sample origin below is a placeholder.</p>
+ <p>The excerpts below use the runner’s default origins. Use a dedicated database outside the public directory and a unique receiver per order.</p>
  ${source('issuer', 'Merchant server · sandbox')}
  <p>The amount is a string in zatoshis. A null duration means permanent access. Restrict <b>observe()</b> to a trusted merchant process. A browser callback or a transaction ID cannot confirm payment.</p>
  <h2>Protect the resource</h2>
- <p>In your asynchronous Node request handler, let the issuer handle its own routes first. Supply your own <b>servePurchase</b> function. Keep the file or article outside any public static folder.</p>
+ <p>In your asynchronous Node request handler, let the issuer handle its own routes first. Supply your own <b>servePurchase</b> function. Keep private files outside any public static folder. For an individual license, use <b>issuer.resolvePurchase(req, offer.sku)</b> to look up the original order on your server. Send only the requested license to its owner.</p>
  ${source('guard', 'Merchant request handler')}
  <h2>Add the browser component</h2>
  <p>Serve the browser package at <b>/sdk/</b> on the merchant origin. Provide the local QR renderer at <b>/vendor/qr.js</b>. The sample server wires both. Put this markup in the checkout page.</p>
@@ -136,6 +143,7 @@ function android(root) {
   <div class="quick-links">${link('wallet', 'Explore the simulation', 'action')}<a class="file" href="/docs/android.md">Android build guide ${icon('arrow')}</a></div>
   <h2>What ran on the phone</h2>
   <p>On December 20, two merchants independently matched shielded testnet payments. A fresh browser opened each purchase after approval on a Samsung phone running Android 14. The timed pass kept its original expiry. Declining another request left the browser locked.</p>
+  <p>The updated Android build also scanned a fresh recovery request with the camera. The phone matched the browser code. A refusal kept the protected resource at HTTP 403.</p>
   <p><a href="/docs/device-trial.md">Read the device and payment evidence</a></p>
   <h2>Choose the right wallet</h2>
   <p>Use the browser test wallet for the merchant sandbox. The phone shown on this site is a separate interactive simulation with fictional purchases. Neither one proves that a native payment took place.</p>

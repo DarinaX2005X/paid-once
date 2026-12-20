@@ -9,6 +9,7 @@
   "scripts": {
     "prestart": "node tools/archive.mjs",
     "start": "node tools/server.mjs",
+    "merchant": "node lab/merchant.mjs",
     "test": "node tools/check.mjs",
     "pack:examples": "node tools/archive.mjs"
   },

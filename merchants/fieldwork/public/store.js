@@ -110,13 +110,13 @@ $('#download').onclick = async () => {
 try {
   const response = await fetch('/config.json', { cache: 'no-store' })
   if (!response.ok) throw new Error()
-  const { sku, title, amountZat, durationDays, mode } = await response.json()
+  const { sku, title, amountZat, durationDays, mode, walletOrigin } = await response.json()
   if (sku !== 'alpine-echoes' || durationDays !== null ||
       !['sandbox', 'testnet'].includes(mode) || !/^[1-9]\d*$/.test(amountZat)) throw new Error()
   $('#network').textContent = mode === 'sandbox'
     ? 'Sandbox · Simulated payment only' : 'Zcash testnet · Test coins only'
   player = mountPaidOnce($('#checkout'), {
-    sku, title, mode, watchSession: true,
+    sku, title, mode, walletOrigin, watchSession: true,
     checkoutLabel: 'Buy for ' + Number(amountZat) / 1e8 + ' TAZ',
     description: '3 stereo WAVs · Permanent access',
     onGranted() { setAccess(true) },

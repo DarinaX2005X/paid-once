@@ -1,6 +1,12 @@
 // First-party client. Only an issuer on this browser's own origin can set access.
 const prefix = '/paid-once/v1'
-const walletOrigin = 'http://127.0.0.2:4213'
+// Sandbox targets are supplied by the site operator, never by request data.
+function testWalletOrigin(value = 'http://127.0.0.2:4213') {
+  if (typeof value !== 'string' || !/^http:\/\/127\.0\.0\.(2|5):[1-9]\d{0,4}$/.test(value) ||
+      new URL(value).origin !== value || value === location.origin)
+    throw new TypeError('Invalid local wallet origin')
+  return value
+}
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(value)
 const fail = code => { throw new Error(code) }
 const known = new Set(['expired', 'denied', 'declined', 'replay', 'locked', 'badRequest', 'offline', 'mismatch'])
@@ -242,6 +248,7 @@ const errors = {
 }
 
 export function mountPaidOnce(root, options) {
+  const walletOrigin = options.mode === 'testnet' ? null : testWalletOrigin(options.walletOrigin)
   const ui = document.createElement('section')
   ui.className = 'po-widget'
   ui.setAttribute('aria-label', 'Purchase access')

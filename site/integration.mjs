@@ -29,6 +29,7 @@ const control = mountPaidOnce(access, {
   sku: '${sku}',
   title: '${title}',
   mode: 'sandbox',
+  walletOrigin: 'http://127.0.0.5:4245',
   watchSession: true,
   onChange(state) {
     content.hidden = state.phase !== 'granted'

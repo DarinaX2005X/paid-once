@@ -15,7 +15,25 @@ for (const path of manifest) {
     if (source === path) throw error
     return readFile(join(root, path))
   })
-  entries[path] = [data, { level: /\.(zip|woff2|webp|wav)$/.test(path) ? 0 : 5 }]
+  // Native and scanner sources are not shipped in this web-only ZIP.
+  // Resolve their relative links against the full repository for reviewers.
+  const contents = path.endsWith('.md')
+    ? Buffer.from(
+        data.toString('utf8').replace(/\]\(([^)]+)\)/g, (link, target) => {
+          if (/^(?:https?:|#)/.test(target)) return link
+          const base = path === 'docs/android.md' ? 'android/README-paid-once.md' : path
+          const absolute = new URL(target, 'https://example.invalid/' + base).pathname.slice(1)
+          if (/^(android|observer)\//.test(absolute) || absolute === 'tools/compare-upstream.py') {
+            if (absolute === 'android/README-paid-once.md')
+              return path.includes('/') ? '](../docs/android.md)' : '](docs/android.md)'
+            const type = absolute.endsWith('/') ? 'tree' : 'blob'
+            return '](https://github.com/DarinaX2005X/paid-once/' + type + '/main/' + absolute + ')'
+          }
+          return link
+        }),
+      )
+    : data
+  entries[path] = [contents, { level: /\.(zip|woff2|webp|wav)$/.test(path) ? 0 : 5 }]
 }
 entries['START.md'] = Buffer.from(
   '# Paid Once web kit\n\nUse Node 22.15 or newer. Run npm ci, npm test and npm start. Open http://127.0.0.3:4210/. The full repository is required for Android and the testnet observer.\n',

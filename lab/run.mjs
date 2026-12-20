@@ -6,8 +6,12 @@ import { client, newHolder, ok } from '../tests/http-client.mjs'
 
 // Short-lived, independent merchant. The test clients each have their own cookie jar.
 // Only this process simulates the payer, wallet and clock. No transaction is broadcast.
-export async function exercise(service, offer, decision) {
-  if (!['approve', 'decline'].includes(decision)) throw Error('Choose approve or decline')
+export async function exercise(service, offer, decision, { returnDay = 22, state = 'active' } = {}) {
+  if (!['approve', 'decline', 'timeout'].includes(decision)) throw Error('Invalid wallet decision')
+  if (!Number.isSafeInteger(returnDay) || returnDay < 0 || returnDay > 36500)
+    throw Error('Invalid return day')
+  if (!['active', 'pending', 'revoked', 'refund', 'legacy'].includes(state))
+    throw Error('Invalid order state')
   const day = 86400000
   let now = Date.UTC(2026, 10, 28, 12)
   let issuer
@@ -47,9 +51,25 @@ export async function exercise(service, offer, decision) {
     const sku = offer.sku
     const start = ok(await store.post('checkout', { sku })).challenge
     const { orderId, requestId } = start
+    if (state === 'legacy') {
+      // A checkout that never bound a key cannot produce a wallet proof.
+      const browser = client(origin)
+      const locked = await browser.send('/resource')
+      return {
+        ok: true,
+        service,
+        decision,
+        before: 'locked',
+        status: 'notEnrolled',
+        access: null,
+        daysLeft: null,
+        deadlinePreserved: true,
+        resourceStatus: locked.status,
+      }
+    }
     const proof = key.prove(start, { publicKey: key.publicKey })
     ok(await wallet.post('enroll', { proof }))
-    ok(await store.post('simulate', { requestId }))
+    if (state !== 'pending') ok(await store.post('simulate', { requestId }))
 
     async function authorize(browser, answer) {
       const issued = ok(await browser.post('requests', { sku })).challenge
@@ -61,14 +81,18 @@ export async function exercise(service, offer, decision) {
         challenge.matchCode !== issued.matchCode
       )
         throw Error('Request does not match')
-      if (answer === 'approve')
-        ok(await wallet.post('approve', { proof: key.prove(challenge, { orderId }) }))
-      else ok(await wallet.post('decline', { requestId }))
+      if (answer === 'decline') ok(await wallet.post('decline', { requestId }))
+      else {
+        if (answer === 'timeout') now = challenge.expiresAt
+        const approval = await wallet.post('approve', { proof: key.prove(challenge, { orderId }) })
+        if (!approval.ok) return approval
+      }
       return browser.post('exchange', { requestId })
     }
-    const original = ok(await authorize(store, 'approve')).session
-    ok(await store.post('logout', { sku }))
-    now += 22 * day
+    const initial = state === 'pending' ? null : ok(await authorize(store, 'approve')).session
+    if (initial) ok(await store.post('logout', { sku }))
+    if (state === 'refund' || state === 'revoked') ok(issuer.setStatus(orderId, state))
+    now += returnDay * day
     const fresh = client(origin)
     const before = (await fresh.post('session', { sku })).code
     const result = await authorize(fresh, decision)
@@ -84,8 +108,8 @@ export async function exercise(service, offer, decision) {
       before,
       status,
       access: result.ok ? (ends === null ? 'permanent' : 'timed') : null,
-      daysLeft: result.ok && ends !== null ? (ends - now) / day : null,
-      deadlinePreserved: original.entitlementEndsAt === ends,
+      daysLeft: result.ok && ends !== null ? Math.ceil((ends - now) / day) : null,
+      deadlinePreserved: (initial?.entitlementEndsAt ?? null) === ends,
       resourceStatus,
     }
   } finally {

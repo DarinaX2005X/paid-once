@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Paid Once · Merchant sandbox</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/sdk/styles.css">
+  <link rel="stylesheet" href="/merchant.css">
+  <script type="module" src="/checkout.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <strong><svg viewBox="0 0 40 36" fill="none" aria-hidden="true"><path stroke="currentColor" stroke-width="7" stroke-linejoin="round" d="M5 31V16A12 12 0 0 1 17 4h10M16 31v-8a9 9 0 1 1 9 9h-9Z"/></svg> Paid Once</strong>
+      <span>Merchant sandbox</span>
+    </header>
+    <h1 id="product">Loading offer…</h1>
+    <p id="terms"></p>
+    <section id="checkout" aria-label="Test checkout"></section>
+    <section id="delivery" aria-live="polite">
+      <h2 id="status">License locked</h2>
+      <output hidden id="license"></output>
+      <p id="detail">Buy once and save the order in the local test wallet. Then end the session and restore to compare the license.</p>
+      <button hidden id="retry">Check again</button>
+    </section>
+    <footer>No funds move. Only the loopback merchant and test wallet receive requests.</footer>
+  </main>
+</body>
+</html>
