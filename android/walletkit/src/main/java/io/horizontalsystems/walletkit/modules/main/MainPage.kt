@@ -126,14 +126,14 @@ private fun MainScreen(
     }
 
     val uiState = viewModel.uiState
-    val navigationBarHeight = 56.dp
+    val navigationBarHeight = 64.dp
 
     Scaffold(
         containerColor = ComposeAppTheme.colors.tyler,
         bottomBar = {
             Column(
                 modifier = Modifier
-                    .background(ComposeAppTheme.colors.blade)
+                    .background(ComposeAppTheme.colors.lawrence)
                     .windowInsetsPadding(WindowInsets.navigationBars)
             ) {
                 if (uiState.torEnabled) {
@@ -141,7 +141,7 @@ private fun MainScreen(
                 }
                 NavigationBar(
                     modifier = Modifier.height(navigationBarHeight),
-                    containerColor = ComposeAppTheme.colors.blade,
+                    containerColor = ComposeAppTheme.colors.lawrence,
                 ) {
                     uiState.mainNavItems.forEach { destination ->
                         HsNavigationBarItem(
@@ -165,12 +165,18 @@ private fun MainScreen(
                             } else null,
                             enabled = destination.enabled,
                             colors = HsNavigationBarItemDefaults.colors(
-                                selectedIconColor = ComposeAppTheme.colors.orange,
+                                selectedIconColor = ComposeAppTheme.colors.jacob,
                                 unselectedIconColor = ComposeAppTheme.colors.grey,
                                 indicatorColor = ComposeAppTheme.colors.transparent,
-                                selectedTextColor = ComposeAppTheme.colors.orange,
+                                selectedTextColor = ComposeAppTheme.colors.jacob,
                                 unselectedTextColor = ComposeAppTheme.colors.grey,
                             ),
+                            label = {
+                                androidx.compose.material3.Text(
+                                    text = stringResource(destination.mainNavItem.titleRes),
+                                    style = ComposeAppTheme.typography.captionSB
+                                )
+                            },
                             icon = {
                                 BadgedIcon(destination.badge) {
                                     Icon(

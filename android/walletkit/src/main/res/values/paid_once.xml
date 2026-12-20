@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="po_hidden" translatable="false">Show your balance to view purchases.</string>
+    <string name="po_fieldwork" translatable="false">Fieldwork</string>
+    <string name="po_folio" translatable="false">Folio</string>
+    <string name="po_all" translatable="false">All</string>
+    <string name="po_inactive" translatable="false">Inactive</string>
+    <string name="po_pending_short" translatable="false">Pending</string>
+    <string name="po_none_active" translatable="false">No active purchases in this wallet</string>
+    <string name="po_none_inactive" translatable="false">No inactive or pending purchases</string>
+    <string name="po_left_days" translatable="false">%1$d days left</string>
+    <string name="po_left_today" translatable="false">Ends today</string>
+    <string name="po_left_one" translatable="false">1 day left</string>
+    <string name="po_short_expired" translatable="false">Expired</string>
+    <string name="po_short_revoked" translatable="false">Revoked</string>
+    <string name="po_last_key" translatable="false">Key missing</string>
     <!-- English copy for the isolated Paid Once review build. -->
     <string name="po_library" translatable="false">Purchases</string>
     <string name="po_details" translatable="false">Purchase details</string>

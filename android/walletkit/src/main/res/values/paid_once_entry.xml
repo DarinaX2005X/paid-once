@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="PaidOnce_Entry" translatable="false">Purchases</string>
-    <string name="PaidOnce_Hint" translatable="false">Save and restore access</string>
-    <string name="PaidOnce_Profile" translatable="false">%1$s - Testnet</string>
-    <string name="PaidOnce_AccountUnavailable" translatable="false">Unlock the original spending wallet to review this request</string>
+    <string name="PaidOnce_Hint" translatable="false">Saved in this wallet</string>
+    <string name="PaidOnce_Hidden" translatable="false">Unhide balance to view purchases</string>
+    <string name="PaidOnce_Recent" translatable="false">Recent purchases</string>
+    <string name="PaidOnce_ViewAll" translatable="false">View all</string>
+    <string name="PaidOnce_SaveNew" translatable="false">Save a new purchase</string>
+    <string name="PaidOnce_Assets" translatable="false">Assets</string>
+    <string name="PaidOnce_Show" translatable="false">Show balance and purchases</string>
+    <string name="PaidOnce_Hide" translatable="false">Hide balance and purchases</string>
+    <string name="PaidOnce_Chain" translatable="false">Zcash testnet</string>
+    <string name="PaidOnce_Unit" translatable="false">TAZ</string>
     <string name="PaidOnce_Title" translatable="false">Paid Once</string>
     <string name="PaidOnce_Subtitle" translatable="false">Unstoppable testnet wallet</string>
     <string name="PaidOnce_Notice" translatable="false">Save purchases and restore them on another browser. Create a new test wallet on this phone.</string>

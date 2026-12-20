@@ -23,9 +23,9 @@ import io.horizontalsystems.walletkit.uiv3.TestTags
 
 @Composable
 internal fun PurchaseReview(ui: PurchasesUiState, request: PurchaseRequest) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         val save = request.purpose == "enroll"
-        PurchaseIdentity(request.title, request.origin)
+        PurchaseIdentity(request.title, request.origin, request.sku)
         ComparisonCode(request.matchCode)
         PurchaseHint(R.string.po_match)
         PurchaseHint(if (save) R.string.po_save_intro else R.string.po_proof)

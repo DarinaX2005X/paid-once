@@ -7,6 +7,7 @@ import io.horizontalsystems.walletkit.core.chain.PurchaseReceiver
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.paidonce.PurchasesPage
+import io.horizontalsystems.walletkit.modules.paidonce.PurchaseRecord
 import io.horizontalsystems.walletkit.modules.send.v2.SendRecipientPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -15,14 +16,23 @@ import java.math.BigDecimal
 
 private fun currentProfile(walletId: String): Boolean {
     val account = App.accountManager.activeAccount ?: return false
-    return !App.lockGate.isLocked && account.id == walletId &&
+    return !App.lockGate.isLocked && App.userManager.getUserLevel() == 0 && account.id == walletId &&
         account.type is AccountType.Mnemonic && !account.isWatchAccount
 }
 
-internal fun openPurchases(navigation: HSNavigation, walletId: String, scan: String? = null) {
+internal fun openPurchases(
+    navigation: HSNavigation,
+    walletId: String,
+    scan: String? = null,
+    order: PurchaseRecord? = null,
+) {
     // QRScannerActivity can finish behind the unlock overlay.
     App.lockGate.requireUnlocked {
-        if (currentProfile(walletId)) navigation.slideFromRight(PurchasesPage(walletId, scan))
+        if (currentProfile(walletId) && !App.balanceHiddenManager.balanceHidden) {
+            navigation.slideFromRight(
+                PurchasesPage(walletId, scan, initialOrderId = order?.orderId, initialOrigin = order?.origin)
+            )
+        }
     }
 }
 

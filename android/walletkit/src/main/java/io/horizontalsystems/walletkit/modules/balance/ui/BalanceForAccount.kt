@@ -138,13 +138,16 @@ fun BalanceForAccount(
 
     // This disposable TAZ profile does not need a production backup reminder.
 
+    val accent = io.horizontalsystems.designkit.theme.ComposeAppTheme.colors.jacob
     HSScaffold(
-        title = androidx.compose.ui.res.stringResource(R.string.PaidOnce_Profile, accountViewItem.name),
+        title = accountViewItem.name,
         menuItems = buildList {
             if (!viewModel.uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount) {
                 add(
                     MenuItem(
-                        title = TranslatableString.ResString(R.string.WalletConnect_NewConnect),
+                        title = TranslatableString.ResString(R.string.Button_ScanQr),
+                        tint = accent,
+                        testTag = TestTags.BALANCE_SCAN,
                         icon = R.drawable.scan_24,
                         onClick = {
                             onScanClick(qrScannerLauncher, context)
@@ -156,6 +159,7 @@ fun BalanceForAccount(
                 MenuItem(
                     title = TranslatableString.ResString(R.string.Activity_Title),
                     icon = R.drawable.clock_24,
+                    tint = accent,
                     testTag = TestTags.BALANCE_TRANSACTIONS,
                     onClick = {
                         navigation.slideFromRight(TransactionsPage)
@@ -171,6 +175,7 @@ fun BalanceForAccount(
                 MenuItem(
                     title = TranslatableString.ResString(R.string.ManageAccounts_Title),
                     icon = R.drawable.wallet_change_24,
+                    tint = accent,
                     testTag = TestTags.BALANCE_MANAGE_ACCOUNTS,
                     onClick = {
                         navigation.slideFromRight(

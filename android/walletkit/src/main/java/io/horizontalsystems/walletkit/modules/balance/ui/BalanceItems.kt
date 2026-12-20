@@ -2,11 +2,6 @@ package io.horizontalsystems.walletkit.modules.balance.ui
 
 import android.view.View
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +21,6 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,10 +42,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.designkit.components.ButtonSize
 import io.horizontalsystems.designkit.components.ButtonStyle
 import io.horizontalsystems.designkit.components.ButtonVariant
-import io.horizontalsystems.designkit.components.HSAmountText
 import io.horizontalsystems.designkit.components.HSButton
 import io.horizontalsystems.designkit.components.HSIconButton
-import io.horizontalsystems.designkit.components.HSLoader
 import io.horizontalsystems.designkit.theme.ComposeAppTheme
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.managers.FaqManager
@@ -62,15 +54,11 @@ import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.balance.AccountViewItem
-import io.horizontalsystems.walletkit.modules.balance.openPurchases
-import io.horizontalsystems.walletkit.uiv3.components.cell.CellMiddleInfo
-import io.horizontalsystems.walletkit.uiv3.components.cell.CellRightNavigation
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.walletkit.modules.balance.BalanceContextMenuItem
 import io.horizontalsystems.walletkit.modules.balance.BalanceUiState
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewItem2
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewModel
-import io.horizontalsystems.walletkit.modules.balance.TotalUIState
 import io.horizontalsystems.walletkit.modules.balance.token.TokenBalancePage
 import io.horizontalsystems.walletkit.modules.coin.CoinPage
 import io.horizontalsystems.walletkit.modules.managewallets.ManageWalletsPage
@@ -219,10 +207,6 @@ fun BalanceItems(
         }
     }
 
-    val addButtonVisible by remember(listState) {
-        derivedStateOf { listState.showsAddButton() }
-    }
-
     Box(modifier = Modifier.fillMaxSize()) {
         HSSwipeRefresh(
             refreshing = uiState.isRefreshing,
@@ -231,33 +215,21 @@ fun BalanceItems(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(ComposeAppTheme.colors.lawrence),
+                    .background(ComposeAppTheme.colors.tyler),
                 state = listState,
-                contentPadding = PaddingValues(bottom = ListBottomPadding)
+                contentPadding = PaddingValues(bottom = 24.dp)
             ) {
                 item {
                     BalanceAmountGroup {
-                        TotalBalanceRow(
+                        WalletTotal(
                             totalState = uiState.totalUiState,
-                            onClickTitle = remember {
-                                {
-                                    viewModel.toggleBalanceVisibility()
-                                    HudHelper.vibrate(context)
-
-                                    stat(page = StatPage.Balance, event = StatEvent.ToggleBalanceHidden)
-                                }
-                            },
-                            onClickSubtitle = remember {
-                                {
-                                    viewModel.toggleTotalType()
-                                    HudHelper.vibrate(context)
-
-                                    stat(page = StatPage.Balance, event = StatEvent.ToggleConversionCoin)
-                                }
-                            },
                             balanceHidden = uiState.balanceHidden,
                             loading = uiState.loading,
-                        networkAvailable = uiState.networkAvailable,
+                            networkAvailable = uiState.networkAvailable,
+                            onToggle = {
+                                viewModel.toggleBalanceVisibility()
+                                HudHelper.vibrate(context)
+                            },
                         )
                         if (uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount) {
                             BalanceButtonsGroup {
@@ -340,26 +312,11 @@ fun BalanceItems(
 
                 if (accountViewItem.type is AccountType.Mnemonic && !accountViewItem.isWatchAccount) {
                     item(key = "paid-once-purchases") {
-                        CellPrimary(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .testTag(TestTags.purchasesElement("open")),
-                            left = {
-                                Icon(
-                                    painter = painterResource(R.drawable.paid_once_receipt_24),
-                                    contentDescription = null,
-                                    tint = ComposeAppTheme.colors.jacob,
-                                )
-                            },
-                            middle = {
-                                CellMiddleInfo(
-                                    title = stringResource(R.string.PaidOnce_Entry).hs,
-                                    subtitle = stringResource(R.string.PaidOnce_Hint).hs,
-                                )
-                            },
-                            right = { CellRightNavigation() },
-                            backgroundColor = ComposeAppTheme.colors.tyler,
-                            onClick = { openPurchases(navigation, accountViewItem.id) },
+                        PurchaseShelf(
+                            walletId = accountViewItem.id,
+                            navigation = navigation,
+                            balanceHidden = uiState.balanceHidden,
+                            onScan = onScanClick,
                         )
                     }
                 }
@@ -404,6 +361,7 @@ fun BalanceItems(
                         NoCoinsBlock(onAddClick = openCoinManager)
                     }
                 } else {
+                    item(key = "wallet-assets") { AssetsHeading(onAdd = openCoinManager) }
                     itemsIndexed(
                         items = balanceViewItems,
                         key = { _, item ->
@@ -450,23 +408,6 @@ fun BalanceItems(
 
                 }
             }
-        }
-        AnimatedVisibility(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp),
-            visible = balanceViewItems.isNotEmpty() && addButtonVisible,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
-        ) {
-            HSButton(
-                modifier = Modifier.testTag(TestTags.BALANCE_MANAGE_COINS),
-                variant = ButtonVariant.Secondary,
-                size = ButtonSize.Small,
-                title = stringResource(R.string.Button_Add),
-                icon = painterResource(R.drawable.plus_24),
-                onClick = openCoinManager
-            )
         }
     }
     uiState.openSend?.let { openSend ->
@@ -609,53 +550,4 @@ private fun NoCoinsBlock(onAddClick: () -> Unit) {
             onClick = onAddClick
         )
     }
-}
-
-// Lets the last row scroll clear of the floating Add button: the button's 32 dp and 24 dp
-// on each side of it.
-private val ListBottomPadding = 80.dp
-
-// Shown once the list has left its top, and always when the list cannot
-// scroll at all. The bottom content padding counts as scrollable content on
-// purpose: a last row inside it would sit under the button. Before the first
-// layout pass the list reports no scroll in either direction, so that pass is
-// excluded to keep the button from flashing above a long list.
-private fun LazyListState.showsAddButton(): Boolean =
-    layoutInfo.totalItemsCount > 0 && (canScrollBackward || !canScrollForward)
-
-@Composable
-fun TotalBalanceRow(
-    totalState: TotalUIState,
-    onClickTitle: () -> Unit,
-    onClickSubtitle: () -> Unit,
-    balanceHidden: Boolean,
-    loading: Boolean,
-    networkAvailable: Boolean,
-) {
-    HSAmountText(
-        modifier = Modifier.testTag(TestTags.BALANCE_TOTAL),
-        title = if (balanceHidden) "* * *" else totalState.primaryAmountStr,
-        subtitle = if (balanceHidden) "" else totalState.secondaryAmountStr,
-        onClickTitle = onClickTitle,
-        onClickSubtitle = onClickSubtitle,
-        trailingContent = if (!networkAvailable) {
-            {
-                Icon(
-                    modifier = Modifier.size(20.dp),
-                    painter = painterResource(R.drawable.globe_error_24),
-                    contentDescription = stringResource(R.string.Hud_Text_NoInternet),
-                    tint = ComposeAppTheme.colors.lucian,
-                )
-            }
-        } else if (loading) {
-            {
-                HSLoader(
-                    modifier = Modifier.testTag(TestTags.BALANCE_SYNC_INDICATOR),
-                    size = 20.dp,
-                )
-            }
-        } else {
-            null
-        },
-    )
 }

@@ -53,10 +53,22 @@ internal class PurchasesUiState(
     val header: Int
         get() = if (request?.purpose == "enroll") R.string.po_save else screen.title
 
-    fun enter(initialScan: String?) {
+    fun enter(page: PurchasesPage) {
         if (entered) return
         entered = true
-        if (initialScan == null) library() else inspect(initialScan)
+        when {
+            page.scan != null -> inspect(page.scan)
+            page.initialOrderId != null -> work {
+                items = client.library()
+                checkWallet()
+                selected = items.singleOrNull {
+                    it.origin == page.initialOrigin && it.orderId == page.initialOrderId &&
+                        knownSeller(it.origin, it.sku) != null
+                }
+                if (selected != null) screen = PurchaseScreen.Detail
+            }
+            else -> library()
+        }
     }
 
     fun library() = work {
@@ -173,7 +185,8 @@ internal class PurchasesUiState(
     }
 
     private fun checkWallet() = ensurePurchase(
-        !App.pinComponent.isLocked && App.accountManager.activeAccount?.id == walletId,
+        !App.pinComponent.isLocked && App.accountManager.activeAccount?.id == walletId &&
+            App.userManager.currentUserLevelFlow.value == 0 && !App.balanceHiddenManager.balanceHiddenFlow.value,
         "wrong_wallet"
     )
 

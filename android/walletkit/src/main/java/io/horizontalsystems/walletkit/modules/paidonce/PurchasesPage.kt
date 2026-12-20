@@ -41,6 +41,8 @@ import kotlinx.serialization.Transient
 data class PurchasesPage(
     val walletId: String,
     @Transient val scan: String? = null,
+    @Transient val initialOrderId: String? = null,
+    @Transient val initialOrigin: String? = null,
 ) : HSPage(screenshotEnabled = BuildConfig.DEBUG) {
     override fun contentKey() = "PurchasesPage-" + uuid
     override fun toString() = "PurchasesPage(redacted)"
@@ -48,6 +50,8 @@ data class PurchasesPage(
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val locked by App.pinComponent.isLockedFlow.collectAsStateWithLifecycle()
+        val level by App.userManager.currentUserLevelFlow.collectAsStateWithLifecycle()
+        val hidden by App.balanceHiddenManager.balanceHiddenFlow.collectAsStateWithLifecycle()
         val profile by App.accountManager.activeAccountStateFlow.collectAsStateWithLifecycle(
             initialValue = ActiveAccountState.NotLoaded
         )
@@ -58,11 +62,12 @@ data class PurchasesPage(
             PurchasesUiState(walletId, activity, scope, navigation)
         }
 
-        if (!locked && (profile as? ActiveAccountState.ActiveAccount)?.account?.id == walletId) {
-            PurchasesScreen(ui, scan)
+        val visibleProfile = level == 0 && (profile as? ActiveAccountState.ActiveAccount)?.account?.id == walletId
+        if (!locked && !hidden && visibleProfile) {
+            PurchasesScreen(ui, this)
         } else {
             HSScaffold(title = stringResource(R.string.po_library), onBack = navigation::removeLastOrNull) {
-                PurchaseHint(R.string.po_wrong_wallet)
+                PurchaseHint(if (hidden && level == 0) R.string.po_hidden else R.string.po_wrong_wallet)
             }
         }
     }
@@ -75,7 +80,7 @@ private tailrec fun Context.hostActivity(): FragmentActivity = when (this) {
 }
 
 @Composable
-private fun PurchasesScreen(ui: PurchasesUiState, initialScan: String?) {
+private fun PurchasesScreen(ui: PurchasesUiState, page: PurchasesPage) {
     val context = LocalContext.current
     val scanner = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -86,7 +91,7 @@ private fun PurchasesScreen(ui: PurchasesUiState, initialScan: String?) {
         scanner.launch(QRScannerActivity.getScanQrIntent(context, showPasteButton = true))
     }
 
-    LaunchedEffect(ui) { ui.enter(initialScan) }
+    LaunchedEffect(ui) { ui.enter(page) }
     val request = ui.request
     LaunchedEffect(request) {
         if (request != null) {

@@ -36,8 +36,8 @@ internal class ButtonAppearance(
 
 /**
  * The colours shared by every button control. Secondary solid is the only
- * combination that depends on the size: the medium one is the inverted
- * surface, the small one sits on blade.
+ * combination that depends on the size: both sizes use quiet surfaces
+ * in the Paid Once build.
  */
 @Composable
 internal fun buttonAppearance(
@@ -57,16 +57,16 @@ internal fun buttonAppearance(
 
     return when (style) {
         ButtonStyle.Solid -> when (variant) {
-            ButtonVariant.Primary -> ButtonAppearance(colors.orange, colors.white, null)
+            ButtonVariant.Primary -> ButtonAppearance(colors.orange, colors.dark, null)
             ButtonVariant.Secondary -> when (size) {
-                ButtonSize.Medium -> ButtonAppearance(colors.leah, colors.lawrence, null)
+                ButtonSize.Medium -> ButtonAppearance(colors.blade, colors.leah, null)
                 ButtonSize.Small -> ButtonAppearance(colors.blade, colors.leah, null)
             }
             ButtonVariant.Destructive -> ButtonAppearance(colors.lucian, colors.lawrence, null)
         }
 
         ButtonStyle.Transparent -> when (variant) {
-            ButtonVariant.Primary -> ButtonAppearance(Color.Transparent, colors.orange, colors.orange)
+            ButtonVariant.Primary -> ButtonAppearance(Color.Transparent, colors.jacob, colors.jacob)
             ButtonVariant.Secondary -> ButtonAppearance(Color.Transparent, colors.leah, colors.andy)
             ButtonVariant.Destructive -> ButtonAppearance(Color.Transparent, colors.lucian, colors.lucian)
         }
