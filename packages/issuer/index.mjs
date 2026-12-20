@@ -154,12 +154,20 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
     return ok({ sessionId, entitlementEndsAt: order.ends })
   }
 
-  function access(cookies, sku, t) {
+  function purchase(cookies, sku, t) {
     const secret = cookies.read('session', sku)
     if (!secret || !products.has(sku)) return null
-    const row = db.get(`SELECT o.*,s.ends AS sessionUntil FROM sessions s
+    const row = db.get(`SELECT o.id,o.sku,o.title,o.state,o.ends,s.ends AS sessionUntil FROM sessions s
       JOIN orders o ON s.orderId=o.id WHERE s.token=? AND o.sku=? AND s.ends>?`, hash(secret), sku, t)
-    return row && state(row, t) === 'active' ? sessionInfo(row, row.sessionUntil) : null
+    if (!row || state(row, t) !== 'active') return null
+    return { orderId: row.id, session: sessionInfo(row, row.sessionUntil) }
+  }
+
+  // The order reference is a merchant-side fulfillment key. Project only the
+  // public session into read() and HTTP responses.
+  function resolvePurchase(req, sku) {
+    if (req.headers.host !== host) return null
+    return purchase(cookieJar(req, origin), sku, time())
   }
 
   function grant(row, flow, cookies, t) {
@@ -187,6 +195,15 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
     const c = row.challenge
     const flow = cookies.read('flow', c.sku)
     if (path !== 'challenge' && path !== 'decline' && (!flow || hash(flow) !== row.flow)) return deny()
+    // A response can set its cookie before the SDK sees the body. The initiator
+    // must still be able to cancel that grant, even if the browser lost the reply.
+    if (path === 'cancel' && row.state === 'claimed') {
+      db.run('DELETE FROM sessions WHERE requestId=?', row.id)
+      mark(row.id, 'declined')
+      cookies.set('session', c.sku, '', 0)
+      return ok()
+    }
+    if (path === 'cancel' && row.state === 'declined') return ok()
     if (row.state === 'closed') return deny()
     if (row.state === 'declined') return fail('declined')
     if (row.state === 'enrolled' && (path === 'exchange' || path === 'simulate')) {
@@ -236,7 +253,7 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
         case 'approve':
           return walletProof(path, body.proof, t)
         case 'session': {
-          const session = access(cookies, body.sku, t)
+          const session = purchase(cookies, body.sku, t)?.session
           return session ? ok({ session }) : fail('locked')
         }
         case 'logout': {
@@ -256,9 +273,9 @@ export function createIssuer({ dbPath, origin, network, offers, reserveReceiver,
 
   return {
     handle: handler({ origin, network, walletOrigin, dispatch }),
+    resolvePurchase,
     read(req, sku) {
-      if (req.headers.host !== host) return null
-      return access(cookieJar(req, origin), sku, time())
+      return resolvePurchase(req, sku)?.session ?? null
     },
     observe(event) {
       return db.tx(() => processReceipt(db, network, event, time()))

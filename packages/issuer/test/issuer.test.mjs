@@ -106,6 +106,7 @@ function fixture(t, options = {}) {
     observe: e => issuer.observe(e),
     setStatus: (order, status) => issuer.setStatus(order, status),
     read: (jar, sku = offer.sku) => issuer.read({ headers: request(jar) }, sku),
+    resolve: (jar, sku = offer.sku, extra) => issuer.resolvePurchase({ headers: request(jar, extra) }, sku),
     restart: () => { issuer.close(); issuer = createIssuer(base) },
     open: overrides => createIssuer({ ...base, ...overrides }),
     now: () => now,
@@ -286,4 +287,66 @@ test('A logout racing a lost exchange reply revokes the token that may still arr
   await f.post('logout', { sku: offer.sku }, beforeReply)
   assert.equal(f.read(jar), null)
   assert.equal((await exchange()).code, 'denied')
+})
+
+test('Cancelling while the exchange response is in flight also closes a committed session', async t => {
+  const f = fixture(t)
+  const order = await f.enroll()
+  f.observe(order.event)
+  const other = await f.authorize(order)
+  await other.exchange()
+  for (const cancelFirst of [true,false]) {
+    const current = await f.authorize(order)
+    const request = { requestId: current.c.requestId }
+    const beforeReply = new Map(current.jar)
+    if (!cancelFirst) {
+      assert.equal((await current.exchange()).status, 'granted')
+      assert.ok(f.read(current.jar))
+    }
+    assert.equal((await f.post('cancel', request, other.jar)).code, 'denied')
+    assert.equal((await f.post('cancel', request, beforeReply)).ok, true)
+    assert.equal((await f.post('cancel', request, beforeReply)).ok, true)
+    f.restart()
+    assert.equal((await current.exchange()).code, 'declined')
+    assert.equal(f.read(current.jar), null)
+    assert.ok(f.read(other.jar))
+  }
+})
+
+test('Private fulfillment selects the exact order when buyers hold the same SKU', async t => {
+  const f = fixture(t)
+  const a = await f.enroll()
+  const b = await f.enroll()
+  f.observe(a.event)
+  f.observe(b.event)
+  const bundle = new Map([[a.orderId, 'first license'], [b.orderId, 'second license']])
+  const first = await f.authorize(a)
+  const secondBuyer = await f.authorize(b)
+  assert.equal(f.resolve(first.jar), null)
+  for (const [attempt, saved, value] of [[first, a, 'first license'], [secondBuyer, b, 'second license']]) {
+    const grant = await attempt.exchange()
+    const internal = f.resolve(attempt.jar)
+    assert.deepEqual(internal, { orderId: saved.orderId, session: grant.session })
+    assert.equal(bundle.get(internal.orderId), value)
+    assert.equal(f.resolve(attempt.jar, second.sku), null)
+    assert.equal(f.resolve(attempt.jar, offer.sku, { host: 'other.example' }), null)
+    const visible = await f.http('session', { sku: offer.sku }, attempt.jar)
+    assert.deepEqual(visible.body, { ok:true, session:f.read(attempt.jar) })
+    assert.deepEqual(Object.keys(grant.session).sort(), ['entitlementEndsAt','sessionEndsAt','sku','title'])
+    const exposed = JSON.stringify([grant, visible.body, visible.headers, [...attempt.jar], f.read(attempt.jar)])
+    for (const secret of [a.orderId,b.orderId]) assert.ok(!exposed.includes(secret))
+  }
+  f.restart()
+  assert.equal(f.resolve(first.jar).orderId, a.orderId)
+  f.setStatus(a.orderId, 'revoked')
+  assert.equal(f.resolve(first.jar), null)
+  assert.equal(f.resolve(secondBuyer.jar).orderId, b.orderId)
+  f.advance(900_000)
+  assert.equal(f.resolve(secondBuyer.jar), null)
+  f.advance(30 * day - 900_001)
+  const last = await f.authorize(b)
+  await last.exchange()
+  assert.equal(f.resolve(last.jar).orderId, b.orderId)
+  f.advance(1)
+  assert.equal(f.resolve(last.jar), null)
 })

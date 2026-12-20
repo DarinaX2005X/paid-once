@@ -40,6 +40,24 @@ The example replaces the Fieldwork slot. Keep the test wallet's URL allowlist an
 
 Call `issuer.read(req, sku)` before **each** protected read, including range requests. Serve the file or API response from private storage only after this check. A grant contains the SKU, title, session end and entitlement end in Unix milliseconds. Keep the order ID and approval proof out of browser sessions. The merchant still handles delivery failures, accounting and support.
 
+## Deliver a different result for each order
+
+Two buyers can purchase the same license SKU and receive different license files. Use `issuer.resolvePurchase(req, sku)` inside the protected server handler to find the approved order. The result is `{ orderId, session }` or `null`. Only the merchant sees this lookup. Keep the order reference out of responses, URLs, cookies, filenames, analytics and logs.
+
+```js
+function deliverLicense(req, res, licensesByOrder) {
+  res.setHeader('Cache-Control', 'private, no-store')
+  const purchase = issuer.resolvePurchase(req, 'atlas-pro')
+  if (!purchase) return res.writeHead(403).end()
+  const bytes = licensesByOrder.get(purchase.orderId)
+  if (!bytes) return res.writeHead(404).end()
+  res.setHeader('Content-Type', 'application/octet-stream')
+  res.end(bytes)
+}
+```
+
+Build the private mapping from the issuer's order ID during fulfillment. Never let a client choose the order or fall back to the latest purchase for a SKU. Both server methods check the host, session, current grant and original deadline on every call. Revoking one order leaves other orders for that SKU intact. An expired browser session needs fresh approval. An expired entitlement stays expired.
+
 ## Bring an observer
 
 Sandbox enrollment accepts only `sim_` followed by 32 lowercase hex characters. The sandbox-only `/simulate` route generates a matching fixture inside the server for an enrolled checkout bound to that browser. It never accepts an externally supplied payment report.

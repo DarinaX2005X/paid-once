@@ -58,6 +58,8 @@ export interface Issuer {
   handle(req: IncomingMessage, res: ServerResponse): Promise<boolean>
   /** Call for every protected read, including individual byte ranges. */
   read(req: IncomingMessage, sku: string): Session | null
+  /** Merchant-private fulfillment lookup. Keep the result off the wire and out of logs. */
+  resolvePurchase(req: IncomingMessage, sku: string): { orderId: string, session: Session } | null
   /** Trusted observer only. Never accept these inputs from the browser or payer. */
   observe(event: Observation): ObservationResult
   /** Changes policy only. Does not move any funds. */
