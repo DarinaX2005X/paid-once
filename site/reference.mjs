@@ -20,8 +20,8 @@ function setup() {
 }
 
 const methods = [
-  ['Restore', 'restore(issuer, browser, askWallet)', 'Run the complete restore flow.',
-    'Import this helper from restore.mjs. It asks a synchronous callback for a proof, cancels on a falsy answer and claims the session after approval. In this example, approve stands in for a buyer who said yes.',
+  ['Restore', 'restore(issuer, browser, askWallet)', 'Run the flow with simulated code entry.',
+    'Import this helper from restore.mjs. It asks for a proof, cancels on a falsy answer and simulates typing the wallet’s eight-digit finish code in the original browser. In this example, approve stands in for a buyer who said yes.',
     'granted with access, expiresAt and sessionUntil, or the failure from cancel, accept or claim.',
     ({ issuer, browser, approve }) => {
       return restore(issuer, browser, approve)
@@ -69,10 +69,11 @@ const methods = [
     }],
   ['Restore', 'issuer.accept(proof)', 'Verify approval and current purchase terms.',
     'Use the wallet proof once. This closes the request to further approvals. The original browser still needs to claim access. A late reply or a proof from a different merchant cannot open a session.',
-    'approved, or a request, wallet or entitlement failure. Only the verified wallet should see private order details.',
+    'approved with a private finishCode for the wallet, or a failure. The visible example omits that code. Only the verified wallet should see private order details.',
     ({ issuer, browser, approve }) => {
       const request = issuer.request(browser)
-      return issuer.accept(approve(request))
+      const { finishCode, ...result } = issuer.accept(approve(request))
+      return result
     }],
   ['Restore', 'issuer.cancel(requestId, browser)', 'Decline without changing the purchase.',
     'Use the initiating browser and an open request. A refusal returns a negative result by design. Leave the purchase available for a future attempt.',
@@ -81,13 +82,14 @@ const methods = [
       const { requestId } = issuer.request(browser)
       return issuer.cancel(requestId, browser)
     }],
-  ['Session', 'issuer.claim(requestId, browser)', 'Open or resume the approved session.',
-    'Call from the original browser. If the reply is lost, retry the same claim before the two-minute request deadline. The original session end stays fixed. Access lasts up to 15 minutes and cannot outlive the purchase.',
+  ['Session', 'issuer.claim(requestId, browser, finishCode)', 'Open or resume the approved session.',
+    'Enter the eight digits shown only in the wallet on your own original browser. Three incorrect attempts close the request. If the reply is lost, retry the same claim before the two-minute request deadline. The original session end stays fixed. Access lasts up to 15 minutes and cannot outlive the purchase.',
     'granted with access, expiresAt and sessionUntil. Otherwise expect wrongBrowser, locked, expired, replay or a current rights failure.',
     ({ issuer, browser, approve }) => {
       const request = issuer.request(browser)
-      issuer.accept(approve(request))
-      return issuer.claim(request.requestId, browser)
+      const walletReply = issuer.accept(approve(request))
+      // Simulate the user entering the finish code.
+      return issuer.claim(request.requestId, browser, walletReply.finishCode)
     }],
   ['Session', 'issuer.read(browser)', 'Check access before serving each resource.',
     'Use the browser object that claimed access. The issuer rechecks the original grant and session before calling the adapter. Serve protected bytes only after a successful result.',
@@ -112,11 +114,34 @@ const methods = [
 ]
 
 const failures = [
+  ['Retry', 'finishRequired', 'The wallet approved, but access is still locked.', 'Enter the eight-digit finish code from the wallet at the exact merchant domain on your own screen.', 'claim',
+    ({ issuer, browser, approve }) => {
+      const request = issuer.request(browser)
+      issuer.accept(approve(request))
+      return issuer.claim(request.requestId, browser)
+    }],
+  ['Retry', 'invalidCode', 'The finish code did not match.', 'Check the eight digits on the wallet. The six comparison digits cannot open the purchase.', 'claim',
+    ({ issuer, browser, approve }) => {
+      const request = issuer.request(browser)
+      const walletReply = issuer.accept(approve(request))
+      const mistyped = walletReply.finishCode === '00000000' ? '11111111' : '00000000'
+      return issuer.claim(request.requestId, browser, mistyped)
+    }],
+  ['Retry', 'attemptsExceeded', 'Three incorrect codes closed the request.', 'Start again in the original service. The purchase is unchanged.', 'claim',
+    ({ issuer, browser, approve }) => {
+      const request = issuer.request(browser)
+      const walletReply = issuer.accept(approve(request))
+      const mistyped = walletReply.finishCode === '00000000' ? '11111111' : '00000000'
+      issuer.claim(request.requestId, browser, mistyped)
+      issuer.claim(request.requestId, browser, mistyped)
+      return issuer.claim(request.requestId, browser, mistyped)
+    }],
   ['Retry', 'expired', 'The two-minute request window closed.', 'Start a new request and ask for approval again. Keep the existing order and end date.', 'accept, claim',
     ({ issuer, browser, clock, approve }) => {
       const request = issuer.request(browser)
       clock.now += REQUEST_MS
-      return issuer.accept(approve(request))
+      const { finishCode, ...result } = issuer.accept(approve(request))
+      return result
     }],
   ['Retry', 'locked', 'The browser has no usable session.', 'If approval is pending, wait for it before claiming. After sign-out or cancellation, start a fresh restore.', 'read, claim',
     ({ issuer, browser }) => {
@@ -280,7 +305,7 @@ function reference(root, route) {
     <h1>${heading}</h1><p class="rf-lead">${lead}</p>
     <div class="rf-tip">${icon(errors ? 'restore' : 'code',23)}<div>
       ${errors
-        ? '<strong>Connection lost after approval?</strong><p>Retry <a href="?ref=claim#model">claim()</a> in the same browser before the request expires. If the publisher is offline, wait. Neither case calls for another payment.</p>'
+        ? '<strong>Connection lost after approval?</strong><p>Reconnect in the same browser before the request expires. If <a href="?ref=claim#model">claim()</a> returns finishRequired, enter the wallet code there. If the publisher is offline, wait. Neither case calls for another payment.</p>'
         : '<strong>Local JavaScript only</strong><p>Save a full example as a .mjs file inside <code>site/</code> in the <a href="/paid-once.zip" download>web SDK archive</a>. Run it with Node.js 22.15 or newer. No wallet is connected.</p>'}
     </div></div>
     <div class="rf-filter">
@@ -383,15 +408,15 @@ const roles = {
   Wallet: ['wallet','The buyer chooses one purchase',
     'A holder object represents the enrolled key. The trial simulates saving an order and approving or declining a specific browser request.',
     'Bind a fresh Android Keystore key to each order before payment. Verify the saved binding, network and destination before the normal send. For restore, check the exact origin locally and approve only the chosen order with fresh authentication.',
-    'The buyer’s local purchase list and key references. Only the selected order goes to its merchant. Losing the enrolled phone or key can prevent recovery.'],
+    'The buyer’s local purchase list, key references and the temporary finish code after approval. Only the selected order goes to its merchant. Losing the enrolled phone or key can prevent recovery.'],
   SDK: ['code','The same contract connects each service',
     'The issuer checks object identity, expiry, current terms and the initiating browser. Each call runs in one process with a synthetic clock in the examples.',
     'The Node issuer stores orders in SQLite, verifies signed approvals and binds a session to the requesting browser. Each merchant has its own database and origin. There is no shared purchase directory.',
     'Only the records available to the merchant running the library. A shared library must never require a shared customer identifier.'],
   Browser: ['scan','A session belongs to one browser',
-    'A fresh object starts without access. A request has a comparison code and a two-minute deadline. A successful claim opens up to 15 minutes of access within the original term.',
+    'A fresh object starts without access. A request has a comparison code and a two-minute deadline. Type the eight-digit wallet code on your own screen. A successful claim opens up to 15 minutes of access within the original term.',
     'The SDK talks only to the merchant origin. The issuer checks cookies and current rights on every protected read. Use HTTPS outside loopback. Remote sign-out requires a signed wallet request and an issuer response.',
-    'The requested product, comparison code and authorized resource. No wallet key, proof or order history. A shared browser profile can still expose an active session.']
+    'The requested product, comparison code and authorized resource. The buyer enters a finish code. No private wallet key, proof or order history. A shared browser profile can still expose an active session.']
 }
 
 function boundaries(root) {
@@ -405,7 +430,7 @@ function boundaries(root) {
     <h2>Before you ship</h2>
     <div class="rf-notes">
       <section><h3>Bind before payment</h3><p>Reserve a unique shielded destination for the enrolled order. A copied transaction ID, address or memo cannot establish ownership. The normal send still needs separate approval.</p></section>
-      <section><h3>Check the initiating screen</h3><p>Compare the exact domain, product and code on a request you started. Someone can forward a genuine live code. Approving it can open the purchase in their browser.</p></section>
+      <section><h3>Check the initiating screen</h3><p>Compare the exact domain, product and code on a request you started. Someone can forward a genuine live code. Never share your finish code or type it into a relayed page. A phisher can forward both steps.</p></section>
       <section><h3>Protect the original term</h3><p>Store the deadline once. Recheck refunds, revocation and expiry at claim and on each read. You can stop future downloads. You cannot recall copies already saved.</p></section>
       <section><h3>Explain what can be lost</h3><p>Replacing a browser is in scope. Losing the wallet is different. A seed or viewing key cannot recreate this separate application key. Plan a merchant support policy before launch.</p></section>
     </div>

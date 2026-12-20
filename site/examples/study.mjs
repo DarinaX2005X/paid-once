@@ -7,7 +7,7 @@ const proofs = new WeakMap()
 const holders = new WeakSet()
 let serial = 0
 const pass = (code, fields) => ({ ok: true, code, ...fields })
-const fail = code => ({ ok: false, code })
+const fail = (code) => ({ ok: false, code })
 
 export function createHolder() {
   const identity = Object.freeze({})
@@ -18,7 +18,7 @@ export function createHolder() {
       const proof = Object.freeze({ request, orderId })
       proofs.set(proof, identity)
       return proof
-    }
+    },
   }
 }
 
@@ -52,7 +52,7 @@ export function createIssuer(adapter, now = Date.now) {
     return pass('granted', {
       access: adapter.fulfill({ expiresAt, now: at }),
       expiresAt,
-      sessionUntil: session.until
+      sessionUntil: session.until,
     })
   }
 
@@ -92,13 +92,13 @@ export function createIssuer(adapter, now = Date.now) {
     request(browser) {
       if (!browser || typeof browser !== 'object') throw new TypeError('Browser fixture required')
       const id = ++serial
-      const digits = String(100000 + (282409 + 73429 * (id - 1)) % 900000)
+      const digits = String(100000 + ((282409 + 73429 * (id - 1)) % 900000))
       const request = Object.freeze({
         origin: adapter.origin,
         sku: adapter.sku,
         requestId: 'request-' + id,
         matchCode: digits.slice(0, 3) + ' ' + digits.slice(3),
-        expiresAt: now() + REQUEST_MS
+        expiresAt: now() + REQUEST_MS,
       })
       invalidate(browser)
       const row = { request, browser, state: 'open' }
@@ -110,7 +110,8 @@ export function createIssuer(adapter, now = Date.now) {
     cancel(requestId, browser) {
       const row = requests.get(requestId)
       if (!row || browser !== row.browser) return fail('wrongBrowser')
-      if (row.state !== 'open') return fail('replay')
+      if (!['open', 'approved'].includes(row.state)) return fail('replay')
+      row.finishCode = null
       row.state = 'closed'
       return fail('declined')
     },
@@ -131,13 +132,17 @@ export function createIssuer(adapter, now = Date.now) {
       if (!verdict.ok) return verdict
       row.order = order
       row.state = 'approved'
-      return pass('approved')
+      // Only the simulated wallet receives this field. Never add it to request().
+      row.finishCode = String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, '0')
+      row.attempts = 3
+      return pass('approved', { finishCode: row.finishCode })
     },
 
-    claim(requestId, browser) {
+    claim(requestId, browser, input) {
       const row = requests.get(requestId)
       if (!row || browser !== row.browser) return fail('wrongBrowser')
       if (row.state === 'claimed') {
+        if (input !== undefined) return fail('replay')
         if (sessions.get(browser)?.requestId !== requestId) return fail('replay')
         if (now() >= row.request.expiresAt) return fail('expired')
         return read(browser)
@@ -147,6 +152,15 @@ export function createIssuer(adapter, now = Date.now) {
       if (at >= row.request.expiresAt) return fail('expired')
       const verdict = current(row.order, at)
       if (!verdict.ok) return verdict
+      if (input === undefined) return fail('finishRequired')
+      const entered = typeof input === 'string' ? input.replace(/\s/g, '') : ''
+      if (entered !== row.finishCode) {
+        if (--row.attempts > 0) return { ...fail('invalidCode'), attemptsLeft: row.attempts }
+        row.state = 'closed'
+        row.finishCode = null
+        return fail('attemptsExceeded')
+      }
+      row.finishCode = null
       row.state = 'claimed'
       const until = Math.min(at + SESSION_MS, row.order.expiresAt ?? Infinity)
       sessions.set(browser, { requestId, order: row.order, until })
@@ -159,6 +173,6 @@ export function createIssuer(adapter, now = Date.now) {
       return pass('signedOut')
     },
 
-    read
+    read,
   }
 }

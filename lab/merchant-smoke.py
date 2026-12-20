@@ -38,7 +38,7 @@ def click(page, name):
     page.get_by_role("button", name=name, exact=True).click()
 
 
-def authorize(store, phone, wallet_origin, order=None, enroll=False):
+def authorize(store, phone, wallet_origin, order=None, enroll=False, lose_reply=False):
     widget = store.locator(".po-widget")
     link = widget.locator("a").get_attribute("href")
     assert link.startswith(wallet_origin + "/#paidonce%3Av1%3A")
@@ -55,7 +55,24 @@ def authorize(store, phone, wallet_origin, order=None, enroll=False):
         label = next(name for name in select.locator("option").all_inner_texts() if name.endswith(order))
         select.select_option(label=label)
     click(phone, "Approve access")
-    expect(phone.locator("h1")).to_have_text("Access approved")
+    expect(phone.locator("h1")).to_have_text("Finish in your browser")
+    expect(widget).to_have_attribute("data-phase", "finishRequired")
+    assert store.context.request.get(store.url + "license").status == 403
+    assert store.evaluate("document.body.scrollWidth <= innerWidth")
+    code = phone.locator(".finish-code").inner_text()
+    widget.get_by_label("8-digit finish code", exact=True).fill(code)
+    if lose_reply:
+        # The issuer commits the grant, then the browser loses the response.
+        # Reconnection must exchange the original request without resending digits.
+        def disconnect(route):
+            assert route.fetch().ok
+            route.abort()
+        store.route("**/paid-once/v1/finish", disconnect)
+    click(store, "Confirm access")
+    click(phone, "Hide code")
+    expect(phone.locator(".finish-code")).to_have_count(0)
+    if lose_reply:
+        click(store, "Reconnect")
     expect(store.locator("#license")).to_be_visible()
     assert store.evaluate("document.body.scrollWidth <= innerWidth")
     return store.locator("#license").inner_text()
@@ -88,13 +105,13 @@ def exercise(browser, directory):
     ports = tuple(url.rsplit(":", 1)[-1] for url in (origin, wallet))
     with server(directory, ports) as restarted:
         assert restarted == [origin, wallet]
-        for order, issued in licenses.items():
+        for index, (order, issued) in enumerate(licenses.items()):
             clean = browser.new_context(viewport={"width": 390, "height": 844})
             assert clean.request.get(origin + "/license").status == 403
             visitor = clean.new_page()
             visitor.goto(origin)
             click(visitor, "Restore purchase")
-            assert authorize(visitor, phone, wallet, order) == issued
+            assert authorize(visitor, phone, wallet, order, lose_reply=index == 0) == issued
             assert clean.request.get(origin + "/license").json() == {"ok": True, "license": issued}
             clean.close()
     saved.close()

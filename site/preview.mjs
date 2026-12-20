@@ -1,5 +1,5 @@
 import { checkout } from './examples/quickstart.mjs'
-import { icon, codeTag } from './kit.mjs'
+import { icon, codeTag, finishForm, groupCode } from './kit.mjs'
 
 const cuts = `<svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3"><rect x="5" y="6" width="34" height="32" rx="8"/><path d="m10 17 6 5-6 5M20 27h11"/></svg>`
 const markup = `<div class="po-machine"><div class="po-stack">
@@ -16,6 +16,9 @@ export function attachPreview(host) {
   host.innerHTML = markup
   let browser = {},
     request,
+    finishCode,
+    attempts = 3,
+    timer,
     code = false,
     p = 'locked'
   const out = host.querySelector('.po-output')
@@ -25,14 +28,19 @@ export function attachPreview(host) {
 // After explicit wallet approval\n<em>const</em> proof = wallet.prove(request, order)
 <em>const</em> result = issuer.accept(proof)
 <em>if</em> (result.ok) {
-  issuer.claim(request.requestId, browser)
+  // Buyer types the eight digits from the wallet
+  issuer.claim(request.requestId, browser, enteredCode)
 }</code></pre>`
   function show() {
     host.querySelector('.po-machine').dataset.mode = p
     if (code)
       out.innerHTML = `<div class="po-demo-code">${sample}<a href="#model">Explore the model ${icon('arrow', 16)}</a></div>`
     else if (p === 'review')
-      out.innerHTML = `<div class="po-match"><div><strong>New browser</strong><span>atlas.example</span></div>${codeTag(request.matchCode)}</div><div class="po-confirm"><strong>Wallet · Atlas Pro</strong>${codeTag(request.matchCode)}<p>Check the code on your own screen. Share proof of this license with atlas.example? No payment.</p><div>${doAction('decline', 'Decline')}${doAction('approve', 'Approve')}</div></div>`
+      out.innerHTML = `<div class="po-match"><div><strong>New browser</strong><span>atlas.example</span></div>${codeTag(request.matchCode)}</div><div class="po-confirm"><strong>Wallet · Atlas Pro</strong>${codeTag(request.matchCode)}<p>Check atlas.example and the six digits on your own screen. Share proof for this license only? No payment.</p><div>${doAction('decline', 'Decline')}${doAction('approve', 'Approve')}</div></div>`
+    else if (p === 'finish')
+      out.innerHTML = `<div class="preview-finish"><div class="po-confirm"><strong>Wallet</strong>${codeTag(groupCode(finishCode))}<p>Type these eight digits only at atlas.example on your own laptop. Never share them.</p></div><strong>Browser · atlas.example</strong>${finishForm(attempts)}</div>`
+    else if (p === 'attemptsExceeded')
+      out.innerHTML = `<div class="po-outcome"><h3>Request closed</h3><p>Three incorrect codes. Your purchase is unchanged.</p>${doAction('start', 'New request', 'restore')}</div>`
     else if (p === 'expired')
       out.innerHTML = `<div class="po-outcome"><h3>Request expired</h3><p>Start a fresh request. The license is unchanged.</p>${doAction('start', 'Get a new code', 'restore')}</div>`
     else if (p === 'granted')
@@ -42,17 +50,43 @@ export function attachPreview(host) {
     host.querySelector('[data-preview="view"]').innerHTML =
       icon(code ? 'window' : 'code', 17) + (code ? ' Button preview' : ' View code')
   }
+  host.onsubmit = (e) => {
+    if (!e.target.matches('.finish-form')) return
+    e.preventDefault()
+    if (p !== 'finish') return
+    const result = issuer.claim(request.requestId, browser, e.target.elements.finish.value)
+    if (result.code === 'invalidCode') attempts = result.attemptsLeft
+    else {
+      p = result.code
+      finishCode = null
+      clearTimeout(timer)
+    }
+    show()
+    out.querySelector('input,button')?.focus({ preventScroll: true })
+  }
   host.onclick = (e) => {
     const target = e.target.closest('[data-preview]')
     if (!target) return
     const action = target.dataset.preview
     if (action === 'view') code = !code
     else if (action === 'start') {
+      clearTimeout(timer)
       request = issuer.request(browser)
+      attempts = 3
+      timer = setTimeout(
+        () => {
+          if (!['review', 'finish'].includes(p)) return
+          p = 'expired'
+          finishCode = null
+          show()
+        },
+        Math.max(0, request.expiresAt - Date.now()),
+      )
       p = 'review'
     } else if (action === 'approve') {
       const result = issuer.accept(wallet.prove(request, order))
-      p = result.ok ? issuer.claim(request.requestId, browser).code : result.code
+      p = result.ok ? 'finish' : result.code
+      finishCode = result.finishCode
     } else if (action === 'decline') p = issuer.cancel(request.requestId, browser).code
     else if (action === 'reset') {
       issuer.endSession(browser)
@@ -61,14 +95,15 @@ export function attachPreview(host) {
     }
     show()
     if (action !== 'view') {
-      const focus = out.querySelector('button')
+      const focus = out.querySelector('input,button')
       focus?.focus({ preventScroll: true })
-      if (focus?.getBoundingClientRect().bottom > innerHeight)
-        focus.scrollIntoView({ block: 'nearest' })
+      if (focus?.getBoundingClientRect().bottom > innerHeight) focus.scrollIntoView({ block: 'nearest' })
     }
   }
   show()
   return () => {
+    clearTimeout(timer)
+    host.onsubmit = null
     host.onclick = null
   }
 }

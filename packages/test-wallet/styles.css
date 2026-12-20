@@ -31,4 +31,6 @@ input,select { display:block; margin-top:8px; background:#191821; border:1px sol
 .ticket span { display:block; margin:3px 0 12px; color:#44415a; font-size:17px; font-weight:600; }
 .detail { color:#55516a; font-size:15px; }
 .ticket b { display:block; color:#4331c8; font-size:clamp(30px,8vw,42px); font-variant-numeric:tabular-nums; letter-spacing:.07em; margin-top:14px; }
+.finish-code { display:block; color:#191828; margin-top:6px; font-size:clamp(28px,8.9vw,40px); font-weight:750; letter-spacing:.075em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.finish-warning { font-size:18px; font-weight:650; color:#fff; overflow-wrap:anywhere; }
 @media(prefers-reduced-motion: reduce) { button { transition:none; } }

@@ -84,7 +84,7 @@ export function mountExamples(root) {
   root.innerHTML = `<section class="examples">
     <div class="heading">
       <h1>SDK examples</h1>
-      <p>Choose a wallet response for a new browser 22 days after checkout. Both examples use the issuer SDK with a test wallet and simulated payment.</p>
+      <p>Choose a wallet response for a new browser 22 days after checkout. Both examples use the issuer SDK with a test wallet, simulated payment and automatic finish-code entry.</p>
     </div>
     <div class="lab-grid">${Object.keys(offers).map(exampleCard).join('')}</div>
     <div class="lab-notes">${icon('info', 19)}

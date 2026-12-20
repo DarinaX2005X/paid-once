@@ -46,7 +46,30 @@ function element(parent, type, text, cls = '') {
   return el
 }
 const message = text => element(page, 'p', text)
+let hideTimer, finishDeadline
+function eraseFinish() {
+  clearTimeout(hideTimer)
+  finishDeadline = null
+  const field = page.querySelector('.finish-code')
+  if (field) field.textContent = ''
+}
+function expireFinish() {
+  if (!finishDeadline) return
+  eraseFinish()
+  show('Finish code hidden')
+  message('If the site is still locked, request a new restore on your own screen.')
+  homeButton()
+}
+function scheduleHide(expiresAt) {
+  finishDeadline = expiresAt
+  hideTimer = setTimeout(expireFinish, Math.max(0, expiresAt - Date.now()))
+}
+window.addEventListener('pagehide', expireFinish)
+document.addEventListener('visibilitychange', () => {
+  if (finishDeadline && Date.now() >= finishDeadline) expireFinish()
+})
 function show(text) {
+  eraseFinish()
   const title = document.createElement('h1')
   title.textContent = text
   title.tabIndex = -1
@@ -140,7 +163,7 @@ async function openRequest(value) {
   } else {
     message('Verify the site and code on a screen you control. Never approve a code sent to you by someone else.')
     message(enroll ? 'Store a new key for this order in this browser profile. Clearing wallet data removes the key. Payment is a separate step.' :
-      'Share proof for this purchase only. No payment or renewal.')
+      'Share proof for this purchase only. You’ll get a separate finish code for your own browser. No payment or renewal.')
     let select
     if (matches.length > 1) {
       const label = element(page, 'label', 'Choose a saved order')
@@ -184,13 +207,19 @@ async function approve(c, selected) {
   const row = await find(c.origin, selected.orderId)
   check(row && row.sku === c.sku && row.network === c.network, 'missingKey')
   const proof = await sign(row.key, { ...c, orderId: row.orderId })
-  const { sessionId, entitlementEndsAt } = await post(c.origin, 'approve', {proof})
-  check(validId(sessionId) && (entitlementEndsAt === null || Number.isSafeInteger(entitlementEndsAt)))
+  const { sessionId, entitlementEndsAt, finishCode } = await post(c.origin, 'approve', {proof})
+  check(validId(sessionId) && (entitlementEndsAt === null || Number.isSafeInteger(entitlementEndsAt)) &&
+    typeof finishCode === 'string' && /^\d{8}$/.test(finishCode))
   await update(row, saved => ({ ...saved, status:'active', entitlementEndsAt,
     sessions: [...saved.sessions, {id:sessionId, approvedAt:Date.now()}] }))
-  show('Access approved')
-  ticket(row, entitlementEndsAt ? 'Ends ' + date(entitlementEndsAt) : term(row))
-  message('Return to the merchant tab to collect access. Nothing was charged.')
+  check(c.expiresAt > Date.now(), 'expired')
+  show('Finish in your browser')
+  const box = ticket(row, '8-digit finish code')
+  element(box, 'output', finishCode.slice(0,4) + ' ' + finishCode.slice(4), 'finish-code')
+  element(page, 'p', 'Type this only on your own ' + row.origin + ' screen. Never share it.', 'finish-warning')
+  message('The six digits you compared earlier cannot open access. If you leave this page, the finish code disappears.')
+  scheduleHide(c.expiresAt)
+  action('Hide code', expireFinish, 'primary')
   homeButton()
 }
 
@@ -252,6 +281,7 @@ async function home() {
 }
 
 const launch = () => run(async () => {
+  eraseFinish()
   const hash = location.hash.slice(1)
   history.replaceState(null, '', '/')
   check(/^http:\/\/127\.0\.0\.(2|5):\d+$/.test(location.origin) && window.isSecureContext && crypto.subtle, 'storage')

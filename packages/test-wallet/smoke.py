@@ -25,6 +25,32 @@ def open_wallet(existing, shop):
     assert existing.url == WALLET + "/"
 
 
+def finish(wallet, shop, origin, reload=False):
+    expect(wallet.locator("h1")).to_have_text("Finish in your browser")
+    expect(wallet.locator(".finish-warning")).to_contain_text(origin)
+    widget = shop.locator(".po-widget")
+    expect(widget).to_have_attribute("data-phase", "finishRequired")
+    assert shop.context.request.get(origin + "/content").status == 403
+    code = wallet.locator(".finish-code").inner_text().replace(" ", "")
+    assert len(code) == 8 and code.isdigit()
+    assert code not in shop.url and code not in wallet.url
+    assert shop.evaluate("(code) => !JSON.stringify(sessionStorage).includes(code)", code)
+    if reload:
+        shop.reload()
+        expect(widget).to_have_attribute("data-phase", "finishRequired")
+    field = widget.get_by_label("8-digit finish code", exact=True)
+    wrong = ("1" if code[0] == "0" else "0") + code[1:]
+    field.fill(wrong)
+    button(shop, "Confirm access").click()
+    expect(widget.get_by_role("alert")).to_contain_text("Incorrect code")
+    assert shop.context.request.get(origin + "/content").status == 403
+    field.fill(code[:4] + " " + code[4:])
+    field.press("Enter")
+    expect(widget).to_have_attribute("data-phase", "granted")
+    button(wallet, "Hide code").click()
+    expect(wallet.locator(".finish-code")).to_have_count(0)
+
+
 def exercise(browser, saved, origin):
     shop = saved.new_page()
     shop.set_viewport_size({"width": 390, "height": 844})
@@ -58,8 +84,7 @@ def exercise(browser, saved, origin):
     button(shop, "Simulate payment").click()
     open_wallet(wallet, shop)
     button(wallet, "Approve access").click()
-    expect(wallet.locator("h1")).to_have_text("Access approved")
-    expect(widget).to_have_attribute("data-phase", "granted")
+    finish(wallet, shop, origin, reload=True)
     assert saved.request.get(origin + "/content").status == 200
     button(shop, "End session").click()
     expect(widget).to_have_attribute("data-phase", "idle")
@@ -78,7 +103,7 @@ def exercise(browser, saved, origin):
     button(later, "Restore purchase").click()
     open_wallet(wallet, later)
     button(wallet, "Approve access").click()
-    expect(later.locator(".po-widget")).to_have_attribute("data-phase", "granted")
+    finish(wallet, later, origin)
     assert fresh.request.get(origin + "/content").status == 200
 
     button(wallet, "Saved purchases").click()
@@ -91,7 +116,7 @@ def exercise(browser, saved, origin):
     fresh.close()
     wallet.close()
     shop.close()
-    print(origin, "enrollment, fresh-profile restore, denial and remote close passed")
+    print(origin, "enrollment, finish code, fresh-profile restore, denial and remote close passed")
 
 
 if __name__ == "__main__":

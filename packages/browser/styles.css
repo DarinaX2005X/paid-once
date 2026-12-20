@@ -25,7 +25,18 @@
 .po-widget .po-qr canvas { width:100%; height:auto; display:block; border-radius:9px; }
 .po-widget .po-code { display:block; font-size:28px; font-weight:750; margin:7px 0; font-variant-numeric:tabular-nums; letter-spacing:.06em; }
 .po-widget input { max-width:100%; margin-top:12px; }
+.po-widget[data-phase=finishRequired] .po-body { flex-basis:100%; }
+.po-widget .po-finish-label { display:block; margin-top:14px; font:inherit; font-size:15px; font-weight:650; }
+.po-widget .po-finish {
+  display:block; width:230px; min-height:48px; margin-top:6px; border-radius:10px;
+  background:white; color:#191828; border:1px solid #777389; padding:8px 14px;
+  font:600 22px/1.2 system-ui,sans-serif; letter-spacing:.14em; font-variant-numeric:tabular-nums;
+}
+.po-widget .po-finish:focus { outline:2px solid currentColor; outline-offset:2px; }
+.po-widget .po-finish[aria-invalid=true] { border-color:#ae3b12; }
+.po-widget .po-body [role=alert] { opacity:1; font-weight:600; margin-top:10px; }
 @media(max-width:540px) {
+  .po-widget .po-finish { width:100%; }
   .po-widget { padding:17px 20px; }
   .po-widget .po-actions { width:100%; }
   .po-widget .po-actions > * { flex:1 1 auto; }

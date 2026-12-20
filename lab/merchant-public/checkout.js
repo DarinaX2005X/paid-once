@@ -71,6 +71,8 @@ try {
     checkoutLabel: 'Buy for ' + (Number(amountZat) / 1e8).toFixed(8).replace(/\.?0+$/, '') + ' TAZ',
     onChange(state) {
       if (state.phase !== 'granted') locked()
+      if (state.phase === 'finishRequired')
+        $('detail').textContent = 'Enter the one-time code from your wallet above to open your license.'
     },
     onGranted: fetchLicense,
   })

@@ -19,7 +19,7 @@ const receipt = issuer.observe(event)`,
   ],
   [
     'Restore access',
-    'The new browser requests access. The wallet approves one order and your server checks the original terms before opening a session.',
+    'The buyer approves one order and types the wallet’s one-time code into the original browser. Your server checks the current terms before opening access.',
     `// Merchant browser
 await control.restore()
 
@@ -117,7 +117,7 @@ const issuer = createIssuer({
  <h2>Try your own checkout</h2>
  <p>Choose <a href="#trial">Try SDK</a>. Enter your product and save <b>offer.json</b> next to package.json in the extracted SDK. Run this in a second terminal.</p>
  ${source('custom', 'Terminal')}
- <p>Open the local checkout address printed by the command. Save the purchase in the browser wallet, simulate payment and approve access. End the session, then restore. You should see the same license. Another buyer of that product gets a different one.</p>
+ <p>Open the local checkout address printed by the command. Save the purchase in the browser wallet, simulate payment and approve access. Type the new eight-digit code on your original merchant tab. End the session, then restore. You should see the same license. Another buyer of that product gets a different one.</p>
  <p>The sandbox binds a dedicated pair of loopback origins. It never contacts your domain. The Android test build has its own narrower trust list.</p>
  <h2>Define a merchant offer</h2>
  <p>The excerpts below use the runner’s default origins. Use a dedicated database outside the public directory and a unique receiver per order.</p>
@@ -143,14 +143,14 @@ function android(root) {
   <div class="quick-links">${link('wallet', 'Explore the simulation', 'action')}<a class="file" href="/docs/android.md">Android build guide ${icon('arrow')}</a></div>
   <h2>What ran on the phone</h2>
   <p>On December 20, two merchants independently matched shielded testnet payments. A fresh browser opened each purchase after approval on a Samsung phone running Android 14. The timed pass kept its original expiry. Declining another request left the browser locked.</p>
-  <p>The updated Android build also scanned a fresh recovery request with the camera. The phone matched the browser code. A refusal kept the protected resource at HTTP 403.</p>
+  <p>The updated Android build also scanned a fresh recovery request with the camera. The phone matched the browser code. A refusal kept the protected resource at HTTP 403. A later upgrade required the wallet’s separate eight-digit code even after approval.</p>
   <p><a href="/docs/device-trial.md">Read the device and payment evidence</a></p>
   <h2>Choose the right wallet</h2>
   <p>Use the browser test wallet for the merchant sandbox. The phone shown on this site is a separate interactive simulation with fictional purchases. Neither one proves that a native payment took place.</p>
   <p>For the Android fork, use the source repository and the <a href="/docs/android.md">native setup instructions</a>. Check the required build, supported device, network and recorded verification before attempting a test. Never import a personal seed into a development wallet.</p>
   <h2>What a restore asks for</h2>
   <p>Start on your own laptop. Open the request in the wallet. Check the exact merchant, product and both groups of digits. Decline a forwarded request even when the code matches. Someone else could have started it.</p>
-  <p>Approval shares proof for one enrolled order. It cannot pay an invoice or extend a pass. The merchant checks refunds and expiry before opening a browser session.</p>
+  <p>The six digits on both screens are for comparison. After approving, enter the new eight digits from the wallet on your own original merchant page. Never share this code. Approval shares proof for one enrolled order. It cannot pay an invoice or extend a pass. The merchant checks refunds and expiry before opening a browser session.</p>
   <h2>What stays on the phone</h2>
   <p>The purchase record and approval key belong to this wallet. A receipt, viewing key or wallet seed alone cannot recreate a lost order key. A lost device needs separate support from the merchant.</p>
   <div class="po-end">${link('boundaries', 'Trust boundaries')}${link('quickstart', 'Run the sandbox')}</div></section>`

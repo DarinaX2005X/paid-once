@@ -95,7 +95,7 @@ export function mountTrial(root) {
   root.innerHTML = `<section class="trial">
     <div class="heading">
       <h1>Try your own product</h1>
-      <p>Run your rules through the issuer SDK. Each test uses fresh browser sessions, a test wallet and a simulated payment. We never contact the domain you enter.</p>
+      <p>Run your rules through the issuer SDK. Each test uses fresh browser sessions, a test wallet, a simulated payment and automatic code entry. We never contact the domain you enter.</p>
     </div>
     <div class="t-lab">
       <form class="t-form" novalidate autocomplete="off">

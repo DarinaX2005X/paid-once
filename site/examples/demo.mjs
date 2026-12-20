@@ -29,7 +29,7 @@ export function createDemo(service) {
   const orderId = service === 'fieldwork' ? 'FW-271' : 'FO-584'
   const { origin, sku, title } = adapter
   let issuer, wallet, browser, now, end, confirmed, request, phase, scenario, events
-  let fault, firstBrowser, enrolled, enrollmentMatch, linked
+  let finishCode, attemptsLeft, fault, firstBrowser, enrolled, enrollmentMatch, linked
   const log = (actor, action) => events.push({ actor, action })
 
   function fixture(name) {
@@ -48,6 +48,8 @@ export function createDemo(service) {
     firstBrowser = name === 'purchase'
     enrolled = !firstBrowser
     fault = name
+    finishCode = null
+    attemptsLeft = 3
     phase = 'locked'
     if (firstBrowser) return
     issuer.enroll(orderId, wallet.identity)
@@ -61,13 +63,13 @@ export function createDemo(service) {
   }
 
   function snapshot() {
-    const access = ['restored', 'purchased'].includes(phase)
-      ? (issuer.read(browser).access ?? null)
-      : null
+    const access = ['restored', 'purchased'].includes(phase) ? (issuer.read(browser).access ?? null) : null
     return {
       service,
       phase,
       scenario,
+      walletCode: ['finish', 'interrupted'].includes(phase) ? finishCode : null,
+      attemptsLeft,
       origin,
       sku,
       title,
@@ -109,8 +111,15 @@ export function createDemo(service) {
     return snapshot()
   }
 
-  function collect() {
-    const result = issuer.claim(request.requestId, browser)
+  function collect(input) {
+    if (phase !== 'finish') return snapshot()
+    const result = issuer.claim(request.requestId, browser, input)
+    if (result.code === 'invalidCode') {
+      attemptsLeft = result.attemptsLeft
+      return snapshot()
+    }
+    if (result.code === 'finishRequired') return snapshot()
+    finishCode = null
     phase = result.ok ? (firstBrowser ? 'purchased' : 'restored') : result.code
     if (result.ok) log('Publisher', 'Opened access for this browser')
     return snapshot()
@@ -119,6 +128,7 @@ export function createDemo(service) {
   fixture('ready')
   return {
     snapshot,
+    finish: collect,
 
     start(name) {
       if (name !== undefined && (name !== scenario || name === 'purchase')) fixture(name)
@@ -163,13 +173,16 @@ export function createDemo(service) {
         log('Publisher', 'Denied access')
         return snapshot()
       }
+      finishCode = result.finishCode
+      attemptsLeft = 3
       log('Publisher', 'Checked the existing purchase')
       if (fault === 'interrupted') {
         phase = 'interrupted'
         log('Browser', 'Disconnected before collecting access')
         return snapshot()
       }
-      return collect()
+      phase = 'finish'
+      return snapshot()
     },
 
     decline() {
@@ -181,8 +194,11 @@ export function createDemo(service) {
     },
 
     retry() {
-      if (phase === 'interrupted') return collect()
-      if (!['declined', 'expired', 'unavailable'].includes(phase)) return snapshot()
+      if (phase === 'interrupted') {
+        phase = 'finish'
+        return snapshot()
+      }
+      if (!['declined', 'expired', 'unavailable', 'attemptsExceeded'].includes(phase)) return snapshot()
       fault = null
       if (!enrolled) {
         phase = 'enroll'
@@ -204,6 +220,8 @@ export function createDemo(service) {
         ['unavailable', 'expired', 'interrupted', 'wrongIssuer'].includes(scenario)
       )
         scenario = 'ready'
+      finishCode = null
+      attemptsLeft = 3
       phase = 'locked'
       request = null
       log('Browser', 'Opened a new browser without a session')

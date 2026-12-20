@@ -19,7 +19,7 @@ const methods = [
     'Browser',
     'onChange(snapshot) · onGranted(session)',
     'React to state and session changes.',
-    'Optional callbacks in options. Phases include idle, loading, challenge, pending, granted and error. A granted session includes sku, title, sessionEndsAt and entitlementEndsAt. Timestamps use Unix milliseconds. A null entitlement deadline means permanent access. Check the session again on the server every time you serve paid content.',
+    'Optional callbacks in options. Phases include idle, loading, challenge, pending, finishRequired, granted and error. A granted session includes sku, title, sessionEndsAt and entitlementEndsAt. Timestamps use Unix milliseconds. A null entitlement deadline means permanent access. Check the session again on the server every time you serve paid content.',
   ],
   [
     'Browser',
@@ -38,6 +38,12 @@ const methods = [
     'control.resume()',
     'Continue a request or check a session.',
     'Retry the exchange in the same browser. A pending request can survive a same-tab reload when session storage is enabled. Without one, check its session cookie. A missing session returns the client to idle. Enable watchSession to recheck access when the tab becomes active and while visible. Store no session credentials in scripts. Resume cannot recover cleared cookies.',
+  ],
+  [
+    'Browser',
+    'control.finish(code)',
+    'Complete the approval on the browser that requested it.',
+    'When the phase is finishRequired, collect eight digits from the buyer. The wallet alone displays this code. Never persist or log it. A third wrong entry closes this attempt. If the response is lost, call resume() before retrying.',
   ],
   [
     'Browser',
@@ -61,7 +67,7 @@ const methods = [
     'Issuer',
     'createIssuer(options)',
     'Create a merchant-owned SQLite issuer.',
-    'Import from packages/issuer/index.mjs. Supply dbPath, origin, network, offers and reserveReceiver. Use a separate database per origin and network. walletOrigin allows the designated sandbox wallet. The optional now function returns Unix milliseconds. Keep the database outside the web root.',
+    'Import from packages/issuer/index.mjs. Supply dbPath, origin, network, offers and reserveReceiver. Persistent ledgers use encryption. Set independent dbKey and finishKey buffers for operator-managed keys. Use a separate database per origin and network. walletOrigin allows the designated sandbox wallet. The optional now function returns Unix milliseconds. Keep the database outside the web root.',
   ],
   [
     'Issuer',
@@ -108,6 +114,8 @@ const methods = [
 ]
 
 const errors = [
+  ['Browser','invalidFormat · invalidCode · attemptsExceeded','The code did not finish the request.','Keep all eight digits including initial zeros. Never use the six-digit comparison. Three incorrect attempts require a new request.'],
+
   [
     'Browser',
     'offline',

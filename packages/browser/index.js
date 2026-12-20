@@ -9,7 +9,8 @@ function testWalletOrigin(value = 'http://127.0.0.2:4213') {
 }
 const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,256}$/.test(value)
 const fail = code => { throw new Error(code) }
-const known = new Set(['expired', 'denied', 'declined', 'replay', 'locked', 'badRequest', 'offline', 'mismatch'])
+const known = new Set(['expired', 'denied', 'declined', 'replay', 'locked', 'badRequest', 'offline', 'mismatch', 'invalidCode', 'attemptsExceeded'])
+const digits = value => typeof value === 'string' ? value.normalize('NFKC').replace(/[\s-]/g, '') : ''
 
 function challengeView(raw, options, operation) {
   const { requestId, matchCode, origin, sku, purpose, network, expiresAt, title, amountZat, durationDays } = raw || {}
@@ -110,6 +111,37 @@ export function createPaidOnce(options) {
   function wait(task, delay) {
     if (!disposed && task === epoch) timer = setTimeout(() => exchange(task), delay)
   }
+  function requestFinish(task, code) {
+    if (operation !== 'restore' || active?.origin !== location.origin) fail('mismatch')
+    if (current.phase !== 'finishRequired' || code) {
+      publish('finishRequired', { operation, origin:active.origin, expiresAt:active.expiresAt, code })
+    }
+    // Let the issuer decide expiry. Keep the same input during rechecks.
+    wait(task, Math.min(10000, Math.max(1000, active.expiresAt - Date.now())))
+  }
+  async function finish(value) {
+    if (disposed || !active || current.phase !== 'finishRequired') return current
+    const task = stop()
+    try {
+      if (operation !== 'restore' || active.origin !== location.origin) fail('mismatch')
+      const finishCode = digits(value)
+      if (!/^\d{8}$/.test(finishCode)) {
+        requestFinish(task, 'invalidFormat')
+        return current
+      }
+      publish('loading', {operation})
+      // Never put the code into a snapshot, URL, storage, retry or log.
+      const result = await post('/finish', {requestId:active.requestId, finishCode}, task)
+      if (task !== epoch) return current
+      if (result.status !== 'granted') fail('mismatch')
+      grant(result.session)
+    } catch (e) {
+      if (task !== epoch) return current
+      if (e.message === 'invalidCode') requestFinish(task, 'invalidCode')
+      else error(e, task)
+    }
+    return current
+  }
   async function exchange(task, simulate = false) {
     if (!active || task !== epoch || disposed) return
     try {
@@ -132,6 +164,9 @@ export function createPaidOnce(options) {
           // Payment grants a right, never a session. Ask for fresh approval.
           await start('restore', true)
           break
+        case 'finishRequired':
+          requestFinish(task)
+          break
         case 'granted':
           if (operation !== 'restore') fail('mismatch')
           grant(result.session)
@@ -141,7 +176,7 @@ export function createPaidOnce(options) {
     } catch (e) { error(e, task) }
   }
   async function start(kind, afterPayment = false) {
-    if (disposed || (!afterPayment && ['loading', 'pending', 'challenge'].includes(current.phase))) return current
+    if (disposed || (!afterPayment && ['loading', 'pending', 'challenge', 'finishRequired'].includes(current.phase))) return current
     const task = stop()
     operation = kind
     active = null
@@ -233,10 +268,11 @@ export function createPaidOnce(options) {
   if (signal?.aborted) destroy()
   else signal?.addEventListener('abort', destroy, {once:true})
   return { checkout: () => start('checkout'), restore: () => start('restore'), simulate,
-    resume, cancel, signOut, destroy, snapshot }
+    resume, finish, cancel, signOut, destroy, snapshot }
 }
 
 const errors = {
+  attemptsExceeded: 'Three incorrect codes closed this request. Start a new restore from your own screen.',
   expired: 'This request expired. Start a new one from this browser.',
   declined: 'The wallet declined. Your purchase is unchanged.',
   offline: 'Connection interrupted. Reconnect to check the result before trying again.',
@@ -287,10 +323,16 @@ export function mountPaidOnce(root, options) {
     }
   }
   let retainFocus = false
+  function clearEntry() {
+    const entry = ui.querySelector('.po-finish')
+    if (entry) entry.value = ''
+  }
+  window.addEventListener('pagehide', clearEntry)
   function render(state) {
     const { phase, challenge: c } = state
     retainFocus ||= ui.contains(document.activeElement)
     ui.dataset.phase = phase
+    clearEntry()
     ui.replaceChildren()
     const body = node(ui, 'div', null, 'po-body')
     const heading = node(body, 'strong')
@@ -331,6 +373,38 @@ export function mountPaidOnce(root, options) {
         }
       })
       button(actions, 'Cancel', client.cancel)
+    } else if (phase === 'finishRequired') {
+      heading.textContent = 'Finish on this screen'
+      info('Check that your wallet shows ' + state.origin + '. Enter the new code only here. Never share it.')
+      const label = node(body, 'label', '8-digit finish code', 'po-finish-label')
+      const entry = node(label, 'input', null, 'po-finish')
+      entry.type = 'text'
+      entry.autocomplete = 'off'
+      entry.inputMode = 'numeric'
+      entry.autocapitalize = 'off'
+      entry.spellcheck = false
+      entry.placeholder = '0000 0000'
+      entry.oninput = () => { entry.value = digits(entry.value) }
+      if (state.code) {
+        const warning = node(body, 'p', state.code === 'invalidCode'
+          ? 'Incorrect code. Check the eight digits in your wallet. Three wrong attempts close this request.'
+          : 'Enter eight digits from your wallet, including leading zeros.')
+        warning.setAttribute('role', 'alert')
+        entry.setAttribute('aria-invalid', 'true')
+      }
+      const send = () => {
+        const value = entry.value
+        entry.value = ''
+        void client.finish(value)
+      }
+      entry.onkeydown = e => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          send()
+        }
+      }
+      button(actions, 'Confirm access', send, true)
+      button(actions, 'Cancel', client.cancel)
     } else if (phase === 'loading') {
       heading.textContent = 'Checking with the merchant…'
     } else if (phase === 'pending') {
@@ -354,12 +428,14 @@ export function mountPaidOnce(root, options) {
       button(actions, 'Back', client.cancel)
     }
     if (retainFocus && phase !== 'loading') {
-      ui.querySelector('.po-primary, button')?.focus({preventScroll:true})
+      ui.querySelector('.po-finish, .po-primary, button')?.focus({preventScroll:true})
       retainFocus = false
     }
   }
   render(client.snapshot())
   const destroy = () => {
+    clearEntry()
+    window.removeEventListener('pagehide', clearEntry)
     client.destroy()
     ui.remove()
     options.signal?.removeEventListener('abort', destroy)

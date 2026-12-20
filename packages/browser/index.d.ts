@@ -24,8 +24,9 @@ export type Snapshot = Readonly<
   { phase: 'loading', operation: Operation } |
   { phase: 'challenge', operation: 'checkout' | 'restore', challenge: Challenge, afterPayment?: boolean } |
   { phase: 'pending', operation: 'checkout', mode: Mode } |
+  { phase: 'finishRequired', operation: 'restore', origin: string, expiresAt: number, code?: 'invalidFormat' | 'invalidCode' } |
   { phase: 'granted', session: Session } |
-  { phase: 'error', operation: Operation, code: 'expired' | 'denied' | 'declined' | 'replay' | 'locked' | 'badRequest' | 'offline' | 'mismatch', resumable: boolean }
+  { phase: 'error', operation: Operation, code: 'expired' | 'denied' | 'declined' | 'replay' | 'locked' | 'badRequest' | 'offline' | 'mismatch' | 'attemptsExceeded' | 'invalidCode', resumable: boolean }
 >
 export interface ClientOptions {
   sku: string
@@ -50,6 +51,7 @@ export interface Client {
   checkout(): Promise<Snapshot>
   restore(): Promise<Snapshot>
   simulate(): Promise<Snapshot>
+  finish(code: string): Promise<Snapshot>
   cancel(): Promise<Snapshot>
   resume(): Promise<Snapshot>
   signOut(): Promise<Snapshot>

@@ -32,9 +32,12 @@ Visit the [local checkout](http://127.0.0.4:4244/). It opens a [separate local w
 ## Compare two orders for one SKU
 
 1. Choose **Buy**, then **Open test wallet**. Check the site, product, term, price and code against the checkout. Choose **Save purchase** and note the short order suffix.
-2. Return to the merchant tab. Choose **Simulate payment**, open the new wallet request and select **Approve access**. Copy the displayed license for comparison.
-3. Choose **End session**. Repeat the purchase, selecting the second order suffix in the wallet. Confirm that the license differs.
-4. In a new browser profile, open the same checkout and select **Restore purchase**. Use **Copy request** and paste it into the test wallet in the original profile. Choose either saved order, compare the code and approve. The original license for that order returns. No new term starts.
+2. Return to the merchant tab. Choose **Simulate payment**, open the new wallet request, compare the six digits and select **Approve access**.
+3. The license remains locked. Check the merchant address in the wallet. Type the **new eight-digit finish code** only on your own matching merchant screen. Never share it. Select **Confirm access**. Keep the resulting license for comparison.
+4. Choose **End session**. Repeat the purchase, selecting the second order suffix in the wallet. Confirm that the license differs.
+5. In a new browser profile, open the same checkout and select **Restore purchase**. Use **Copy request** and paste it into the test wallet in the original profile. Choose either saved order, compare the six digits and approve. Complete the eight-digit confirmation on your own merchant screen. The original license for that order returns. No new term starts.
+
+Three incorrect codes close the request. If the code was hidden or timed out, cancel and restore again. If the reply was lost, reconnect in the same browser before starting another request.
 
 Keep the wallet profile and its IndexedDB storage. A new profile has no saved private keys. The sandbox cannot recover a purchase after losing its original wallet. Ending access does not erase a license someone already copied.
 
@@ -51,4 +54,4 @@ For automated checks, import `startMerchant(profile, { dataDir, port, walletPort
 
 ## Reproduce the browser proof
 
-With Python, Playwright and its Chromium browser installed, run `python lab/merchant-smoke.py` from the root. It starts a disposable Node merchant with temporary storage and isolated Chromium profiles. It checks denial before access, two purchases with distinct licenses, server restart and restoration of both originals using two clean profiles. It passes the on-screen locator to the wallet directly. The check does not exercise a camera, native Android or payment network.
+With Python, Playwright and its Chromium browser installed, run `python lab/merchant-smoke.py` from the root. It starts a disposable Node merchant with temporary storage and isolated Chromium profiles. It checks denial before the finish code, two purchases with distinct licenses, server restart and restoration of both originals using two clean profiles. One browser deliberately loses the successful finish reply and recovers through the original exchange. The script passes the on-screen locator to the wallet directly. The check does not exercise a camera, native Android or payment network.

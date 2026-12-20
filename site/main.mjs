@@ -1,6 +1,6 @@
 import { site, routeId } from './site.mjs'
 import { createDemo } from './examples/demo.mjs'
-import { btn, icon, strip, receipt, labels, providers, issues, codeTag } from './kit.mjs'
+import { btn, icon, strip, receipt, labels, providers, issues, codeTag, groupCode } from './kit.mjs'
 import { guide, kit, sources } from './pages.mjs'
 const $ = (s) => document.querySelector(s)
 const main = $('main'),
@@ -30,6 +30,8 @@ function walletContent(s) {
   const name = 'The merchant',
     f = s.service === 'fieldwork',
     p = s.phase
+  if (p === 'finish' || p === 'interrupted')
+    return `<h3>Wallet finish code</h3><div class="walletOrder"><b>${s.title}</b><span>${s.origin.slice(8)}</span>${codeTag(groupCode(s.walletCode))}</div><p>${p === 'interrupted' ? 'Reconnect the browser. ' : ''}Type these eight digits only on your own screen at this exact domain. Never send the code to anyone.</p>`
   if (p === 'locked' && !s.enrolled)
     return '<h3>Purchase not saved</h3><p>Start checkout again in this browser to save the purchase before paying.</p>'
   if (p === 'locked' && (!s.hasKey || !s.confirmed))
@@ -51,7 +53,7 @@ function walletContent(s) {
       initial = s.firstBrowser
     return `<div class="sheet"><div class="handle"></div><h3>${enroll ? 'Save this purchase?' : initial ? 'Open in this browser?' : 'Restore access?'}</h3>
  <div class="walletOrder"><b>${s.title}</b><span>${s.origin.slice(8)}</span>${enroll ? `<span>${f ? 'Permanent · 0.002' : '30 days · 0.00125'} TAZ</span>` : ''}${codeTag(s.matchCode)}</div>
- <p>Only approve a request you started on your own screen. Check the site and code.</p>
+ <p>Check the domain and six digits on your own screen. Decline requests you did not start.</p>
  <p>${enroll ? 'Save a key for this order on this phone. Payment is a separate step.' : name + ' gets proof for this purchase only. No ZEC will be sent.'}</p>
  ${btn(enroll ? 'enroll' : 'approve', enroll ? 'Save on this phone' : initial ? 'Approve access' : 'Approve restore', '', 'phoneAction')}${btn('decline', 'Decline', '', 'decline')}</div>`
   }
@@ -111,7 +113,7 @@ function cases(s) {
       .join('')}</div>`,
   )
 }
-function act(task) {
+function act(task, input) {
   const s = snap()
   if (task === 'close') return dialog.close()
   if (task === 'cases') return cases(s)
@@ -139,12 +141,21 @@ function act(task) {
     lab = d
     if (id !== 'ready') d.start(id)
   } else if (
-    ['start', 'approve', 'decline', 'freshBrowser', 'retry', 'confirmPayment', 'enroll'].includes(task)
+    ['finish', 'start', 'approve', 'decline', 'freshBrowser', 'retry', 'confirmPayment', 'enroll'].includes(
+      task,
+    )
   ) {
-    lab[task]()
+    lab[task](input)
   } else return
   paint()
   const next = snap()
+  if (next.phase === 'finish') {
+    const field = $('.demoStage input')
+    if (small()) $('.demoStage').scrollIntoView({ block: 'start', behavior: 'instant' })
+    else field.focus({ preventScroll: true })
+    notify('Enter the eight digits from the wallet.')
+    return
+  }
   let msg = next.access
     ? 'Access granted'
     : issues[next.phase]?.[0] ||
@@ -164,6 +175,11 @@ function act(task) {
   } else if (focus && focus.getBoundingClientRect().bottom > innerHeight)
     focus.scrollIntoView({ block: 'nearest' })
 }
+document.addEventListener('submit', (e) => {
+  if (route !== 'kit' || !e.target.matches('.finish-form')) return
+  e.preventDefault()
+  act('finish', e.target.elements.finish.value)
+})
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-do]')
   if (target) act(target.dataset.do)

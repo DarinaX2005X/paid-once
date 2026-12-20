@@ -114,3 +114,57 @@ test('expired requests lose their local retry handle and logout clears an existi
   assert.equal((await client.resume()).phase,'granted')
   assert.equal((await client.signOut()).phase,'idle')
 })
+
+test('wallet approval stays locked, the finish field accepts a leading zero and a lost reply recovers without resending', async t => {
+  const states = []
+  const { create, challenge, granted, queue, calls, grants, store } = harness(t,{onChange:s => states.push(s)})
+  const required = {ok:true,status:'finishRequired'}
+  const client = create()
+  queue.push(challenge(), required)
+  await client.restore()
+  assert.equal((await client.resume()).phase, 'finishRequired')
+  assert.equal(grants.length, 0)
+  assert.equal((await client.finish('555 121')).code, 'invalidFormat')
+  assert.equal(calls.length, 2)
+  queue.push({ok:false,code:'invalidCode'})
+  assert.equal((await client.finish('9999-8888')).code, 'invalidCode')
+  assert.equal(client.snapshot().phase, 'finishRequired')
+  assert.equal(grants.length, 0)
+  assert.equal((await client.finish('0123 4567')).code, 'offline')
+  const sent = calls.at(-1)
+  assert.equal(sent.url, '/paid-once/v1/finish')
+  assert.deepEqual(sent.body, {requestId:'challenge_1',finishCode:'01234567'})
+  for (const data of [JSON.stringify(states), ...store.values()]) {
+    assert.doesNotMatch(data, /01234567|99998888|finishCode/)
+  }
+  client.destroy()
+  const replacement = create()
+  queue.push(granted)
+  assert.equal((await replacement.resume()).phase,'granted')
+  assert.equal(calls.at(-1).url, '/paid-once/v1/exchange')
+  assert.equal(grants.length, 1)
+  assert.equal(store.size,0)
+})
+
+test('attempt limits, expiration, cancellation and refusals clear the pending finish request', async t => {
+  const {create, challenge, queue, calls, grants, store} = harness(t)
+  for (const code of ['attemptsExceeded','expired','denied','cancel']) {
+    const client = create()
+    queue.push(challenge(), {ok:true,status:'finishRequired'})
+    await client.restore()
+    await client.resume()
+    if (code === 'cancel') {
+      queue.push({ok:true})
+      assert.equal((await client.cancel()).phase, 'idle')
+    } else {
+      queue.push({ok:false,code})
+      assert.equal((await client.finish('99998888')).code, code)
+    }
+    const count = calls.length
+    await client.finish('01234567')
+    assert.equal(calls.length, count)
+    assert.equal(store.size, 0)
+    assert.equal(grants.length, 0)
+    client.destroy()
+  }
+})

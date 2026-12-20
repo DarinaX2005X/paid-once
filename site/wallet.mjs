@@ -1,5 +1,5 @@
 import { createHolder, createIssuer, REQUEST_MS, SESSION_MS } from './examples/study.mjs'
-import { icon } from './kit.mjs'
+import { icon, finishForm, groupCode } from './kit.mjs'
 
 // Browser model of two devices. The local records and the merchant fixtures only
 // coexist to make the review self-contained. Nothing leaves this document.
@@ -103,7 +103,12 @@ const term = (x) =>
   })[x.status] || remaining(x)
 const active = (x) => x.issuer.read(x.browser).ok
 const waiting = (x) => ['enroll', 'review'].includes(x.phase)
+const finishing = (x) => ['finish', 'interrupted'].includes(x.phase)
 const cause = {
+  attemptsExceeded: [
+    'Request closed',
+    'Three incorrect codes. Start a new request on the laptop. The purchase is unchanged.',
+  ],
   declined: ['Request declined', 'No access was shared. You can start again on the laptop.'],
   expired: ['Request expired', 'Start again for a fresh code. No purchase was changed.'],
   ended: ['Pass expired', 'The original pass ended. Restoring cannot extend the term.'],
@@ -164,9 +169,14 @@ export function mountWallet(root) {
     base('library')
     open('order')
   }
-  function collect() {
+  function collect(input) {
     const x = current
-    const r = x.issuer.claim(x.request.requestId, x.browser)
+    const r = x.issuer.claim(x.request.requestId, x.browser, input)
+    if (r.code === 'invalidCode') {
+      x.attempts = r.attemptsLeft
+      return
+    }
+    x.finishCode = null
     x.phase = r.ok ? (x.first ? 'purchased' : 'granted') : r.code
     x.first = false
     base('result')
@@ -193,15 +203,17 @@ export function mountWallet(root) {
     base('inbox')
   }
   function cancel(x) {
-    if (x.phase === 'review') x.issuer.cancel(x.request.requestId, x.browser)
+    if (x.phase === 'review' || finishing(x)) x.issuer.cancel(x.request.requestId, x.browser)
+    x.finishCode = null
     x.phase = 'declined'
   }
   function choose(x) {
-    if (waiting(current) && current !== x) cancel(current)
+    if ((waiting(current) || finishing(current)) && current !== x) cancel(current)
     current = x
     condition = 'normal'
     if (x.phase === 'idle' || x.phase === 'offline') base()
     else if (waiting(x)) base('inbox')
+    else if (finishing(x)) base('finish')
     else if (['pending', 'saved'].includes(x.status)) base('saved')
     else base('result')
   }
@@ -216,11 +228,12 @@ export function mountWallet(root) {
   function sync() {
     let changed = false
     for (const x of items) {
-      if ((waiting(x) || x.phase === 'interrupted') && x.now() >= x.request.expiresAt) {
-        if (x.phase === 'review') x.issuer.cancel(x.request.requestId, x.browser)
+      if ((waiting(x) || finishing(x)) && x.now() >= x.request.expiresAt) {
+        if (x.phase === 'review' || finishing(x)) x.issuer.cancel(x.request.requestId, x.browser)
+        x.finishCode = null
         x.phase = 'expired'
         changed = true
-        if (x === current && ['inbox', 'approval', 'result'].includes(screen)) base('result')
+        if (x === current && ['inbox', 'approval', 'finish', 'result'].includes(screen)) base('result')
       }
       if (['purchased', 'granted'].includes(x.phase) && !active(x)) {
         x.phase = x.issuer.read(x.browser).code
@@ -410,7 +423,7 @@ export function mountWallet(root) {
           head(save ? 'Save purchase?' : x.first ? 'Open access?' : 'Restore access?') +
           identity(x) +
           code(x.request.matchCode) +
-          '<p class="uw-check">Match this code and domain on your own laptop. Decline any request you didn’t start.</p>' +
+          '<p class="uw-check">Compare these six digits and the domain on your own laptop. Decline any request you didn’t start.</p>' +
           table(
             ['Access', save ? 'Permanent license' : term(x)],
             ...(save ? [['Price', '0.025 ZEC · Simulated']] : []),
@@ -426,6 +439,19 @@ export function mountWallet(root) {
           '</div>'
         )
       }
+      case 'finish':
+        return (
+          head('Finish on your laptop') +
+          identity(x) +
+          '<p class="uw-check">One-time finish code</p>' +
+          code(groupCode(x.finishCode)) +
+          info(
+            'Type these eight digits only at ' +
+              x.domain +
+              ' on your own laptop. Never share them in a message or call.',
+          ) +
+          b('decline', 'Cancel request', 'quiet')
+        )
       case 'saved':
         return (
           head(x.status === 'saved' ? 'Purchase saved' : 'Payment pending') +
@@ -479,8 +505,12 @@ export function mountWallet(root) {
       act = ''
     if (entered) {
       title = x.title
-      sub = 'Compare the code in Unstoppable'
+      sub = 'Compare the six digits in Unstoppable'
       act = code(x.request.matchCode)
+    } else if (p === 'finish') {
+      title = x.title
+      sub = 'Enter the eight digits from the wallet.'
+      act = finishForm(x.attempts)
     } else if (p === 'saved' || p === 'pending') {
       title = p === 'saved' ? 'Purchase saved' : 'Payment pending'
       sub =
@@ -494,7 +524,7 @@ export function mountWallet(root) {
       act = b('fresh', 'Try a fresh browser', 'go')
     } else if (p === 'interrupted') {
       title = 'Connection lost'
-      sub = 'Restore the connection to collect the approved session.'
+      sub = 'Reconnect before entering the wallet finish code.'
       act = b('reconnect', 'Reconnect', 'go')
     } else if (['ended', 'revoked'].includes(p)) {
       title = 'Access unavailable'
@@ -510,13 +540,15 @@ export function mountWallet(root) {
         icon(x.status === 'new' ? 'wallet' : 'restore') +
           (x.status === 'new'
             ? 'Save in wallet'
-            : p === 'expired'
-              ? 'Get a new code'
-              : p === 'offline'
-                ? 'Try again'
-                : x.first
-                  ? 'Open purchase'
-                  : 'Restore purchase'),
+            : p === 'attemptsExceeded'
+              ? 'New request'
+              : p === 'expired'
+                ? 'Get a new code'
+                : p === 'offline'
+                  ? 'Try again'
+                  : x.first
+                    ? 'Open purchase'
+                    : 'Restore purchase'),
         'go',
       )
     }
@@ -531,14 +563,16 @@ export function mountWallet(root) {
     </div>
     <div class="uw-case">
       ${
-        entered
-          ? b('expire', 'Expire this request', 'text') + b('decline', 'Cancel request', 'text')
-          : active(x)
-            ? b('expire-session', 'Expire this session', 'text') +
-              b('manageCurrent', 'Manage access', 'text')
-            : ['saved', 'pending', 'interrupted'].includes(p)
-              ? b('resume', 'View on phone', 'text')
-              : `<label class="uw-select">${icon('tune', 17)}<select data-uw-select="case" aria-label="Simulation condition">
+        finishing(x)
+          ? b('expire', 'Expire this request', 'text') + b('resume', 'View code on phone', 'text')
+          : entered
+            ? b('expire', 'Expire this request', 'text') + b('decline', 'Cancel request', 'text')
+            : active(x)
+              ? b('expire-session', 'Expire this session', 'text') +
+                b('manageCurrent', 'Manage access', 'text')
+              : ['saved', 'pending', 'interrupted'].includes(p)
+                ? b('resume', 'View on phone', 'text')
+                : `<label class="uw-select">${icon('tune', 17)}<select data-uw-select="case" aria-label="Simulation condition">
         ${[
           ['normal', 'Normal connection'],
           ['offline', 'Seller offline'],
@@ -555,30 +589,34 @@ export function mountWallet(root) {
   function render(focus = '') {
     if (!root.isConnected) return
     const text =
-      focus === '.uw-laptop' && current.phase === 'idle' && paid(current)
-        ? 'On the laptop, choose Restore purchase to open a new request.'
-        : screen === 'approval'
-          ? 'Check the domain, purchase and code on both devices.'
-          : waiting(current)
-            ? 'Open the request in the wallet and check both screens.'
-            : current.phase === 'interrupted'
-              ? 'Reconnect on the laptop. The approval is still valid.'
-              : current.phase === 'declined'
-                ? 'The request was declined. You can start again on the laptop.'
-                : current.phase === 'expired'
-                  ? 'That request expired. Get a new code on the laptop.'
-                  : current.phase === 'offline'
-                    ? 'The seller is offline. Try again on the laptop.'
-                    : ['revoked', 'ended'].includes(current.phase)
-                      ? 'That purchase is no longer active. Choose another seller.'
-                      : active(current)
-                        ? 'Access is open. End this browser session in Purchases.'
-                        : ['saved', 'pending'].includes(current.status)
-                          ? 'Finish checkout in the wallet. The seller confirms payment.'
-                          : current.status === 'new'
-                            ? 'Start checkout on the laptop to save an order before paying.'
-                            : 'Explore saved purchases on the phone or restore one on a new laptop.'
-    root.innerHTML = `<section class="uw ${waiting(current) ? 'uw-pending' : ''}" aria-label="Unstoppable wallet simulation">
+      current.phase === 'finish'
+        ? 'Enter the wallet’s eight digits on your own laptop to open access.'
+        : current.phase === 'attemptsExceeded'
+          ? 'Start a new request on the laptop. Your purchase is unchanged.'
+          : focus === '.uw-laptop' && current.phase === 'idle' && paid(current)
+            ? 'On the laptop, choose Restore purchase to open a new request.'
+            : screen === 'approval'
+              ? 'Check the domain, purchase and code on both devices.'
+              : waiting(current)
+                ? 'Open the request in the wallet and check both screens.'
+                : current.phase === 'interrupted'
+                  ? 'Reconnect on the laptop. The approval is still valid.'
+                  : current.phase === 'declined'
+                    ? 'The request was declined. You can start again on the laptop.'
+                    : current.phase === 'expired'
+                      ? 'That request expired. Get a new code on the laptop.'
+                      : current.phase === 'offline'
+                        ? 'The seller is offline. Try again on the laptop.'
+                        : ['revoked', 'ended'].includes(current.phase)
+                          ? 'That purchase is no longer active. Choose another seller.'
+                          : active(current)
+                            ? 'Access is open. End this browser session in Purchases.'
+                            : ['saved', 'pending'].includes(current.status)
+                              ? 'Finish checkout in the wallet. The seller confirms payment.'
+                              : current.status === 'new'
+                                ? 'Start checkout on the laptop to save an order before paying.'
+                                : 'Explore saved purchases on the phone or restore one on a new laptop.'
+    root.innerHTML = `<section class="uw ${waiting(current) ? 'uw-pending' : finishing(current) ? 'uw-finishing' : ''}" aria-label="Unstoppable wallet simulation">
       <div class="uw-intro"><h1>Inside Unstoppable</h1><p>${text}</p>${!waiting(current) ? b('laptop', icon('window') + 'Go to laptop', 'mobileJump') : ''}</div>
       <div class="uw-device">
         <div class="uw-phone" tabindex="-1" role="region" aria-label="Unstoppable Android simulation">
@@ -601,7 +639,11 @@ export function mountWallet(root) {
     if (target) {
       target.focus({ preventScroll: true })
       const r = target.getBoundingClientRect()
-      if (waiting(current) && focus === '.uw-phone' && matchMedia('(max-width:820px)').matches) {
+      if (
+        (waiting(current) || finishing(current)) &&
+        focus === '.uw-phone' &&
+        matchMedia('(max-width:820px)').matches
+      ) {
         const view = root.querySelector('.uw-website').getBoundingClientRect()
         const top = root.querySelector('.uw-content').getBoundingClientRect().top
         const offset = Math.min(50, (window.innerHeight - (view.bottom - top)) / 2)
@@ -623,7 +665,10 @@ export function mountWallet(root) {
     const by = (id) => items.find((t) => t.id === id)
     switch (a) {
       case 'back':
-        if (screen === 'inbox') {
+        if (screen === 'finish') {
+          cancel(x)
+          base('result')
+        } else if (screen === 'inbox') {
           cancel(x)
           base(previous)
         } else screen = trail.pop() || 'balance'
@@ -684,7 +729,7 @@ export function mountWallet(root) {
         section = 'active'
         break
       case 'resume':
-        base(['pending', 'saved'].includes(x.status) ? 'saved' : 'result')
+        base(finishing(x) ? 'finish' : ['pending', 'saved'].includes(x.status) ? 'saved' : 'result')
         break
       case 'request':
         request()
@@ -710,14 +755,19 @@ export function mountWallet(root) {
           if (!verdict.ok) {
             x.phase = verdict.code
             base('result')
-          } else if (x.fault === 'lost') {
-            x.phase = 'interrupted'
-            base('result')
-          } else collect()
+          } else {
+            x.finishCode = verdict.finishCode
+            x.attempts = 3
+            x.phase = x.fault === 'lost' ? 'interrupted' : 'finish'
+            base('finish')
+          }
         }
         break
       case 'reconnect':
-        collect()
+        if (x.phase === 'interrupted') {
+          x.phase = 'finish'
+          base('finish')
+        }
         break
       case 'expire':
         x.offset += REQUEST_MS
@@ -768,6 +818,16 @@ export function mountWallet(root) {
     }
     render(focus)
   }
+  function finish(e) {
+    if (!e.target.matches('.finish-form')) return
+    e.preventDefault()
+    if (sync() || current.phase !== 'finish') {
+      render('.uw-phone')
+      return
+    }
+    collect(e.target.elements.finish.value)
+    render(current.phase === 'finish' ? '.finish-form input' : '.uw-phone')
+  }
   function change(e) {
     const t = e.target
     if (t.dataset.uwSelect === 'seller') choose(items.find((x) => x.id === t.value))
@@ -789,6 +849,7 @@ export function mountWallet(root) {
     if (root.isConnected && root.querySelector('.uw') && sync()) render()
   }, 1000)
   root.addEventListener('click', click)
+  root.addEventListener('submit', finish)
   root.addEventListener('change', change)
   root.addEventListener('keydown', key)
   render()
@@ -796,6 +857,7 @@ export function mountWallet(root) {
     clearInterval(tick)
     root.removeEventListener('resume', resume)
     root.removeEventListener('click', click)
+    root.removeEventListener('submit', finish)
     root.removeEventListener('change', change)
     root.removeEventListener('keydown', key)
   }

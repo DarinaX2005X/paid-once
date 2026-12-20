@@ -44,6 +44,13 @@ export const labels = {
   ended: 'Pass ended',
 }
 export const issues = {
+  attemptsExceeded: [
+    'Request closed',
+    'Three incorrect codes. Start a new request on your own screen. Your purchase is unchanged.',
+    'Too many attempts',
+    'New request',
+    'retry',
+  ],
   expired: [
     'Request expired',
     'The purchase stays in your wallet. Get a new code in the browser.',
@@ -115,7 +122,16 @@ export const issues = {
     'retry',
   ],
 }
+export const groupCode = (value) => value.slice(0, 4) + ' ' + value.slice(4)
+export const finishForm = (attempts = 3) => `<form class="finish-form">
+  <label>Wallet finish code<input name="finish" required inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="8 digits" maxlength="9" pattern="[0-9]{4} ?[0-9]{4}" title="Enter the eight digits shown in the wallet"></label>
+  <button type="submit">Finish</button>
+  ${attempts < 3 ? `<small role="alert">Incorrect code. ${attempts} ${attempts === 1 ? 'try' : 'tries'} left.</small>` : ''}
+</form>`
+
 export function strip(s) {
+  if (s.phase === 'finish')
+    return `<div class="ticket finish-ticket"><strong>${s.origin.slice(8)}</strong>${finishForm(s.attemptsLeft)}</div>`
   const f = s.service === 'fieldwork',
     review = ['review', 'enroll'].includes(s.phase)
   const item = f ? 'Permanent license' : '30-day access'
@@ -123,7 +139,7 @@ export function strip(s) {
     detail = f ? 'No expiry' : 'Fixed term',
     action = btn('start', 'Restore purchase', 'restore')
   if (review) {
-    name = 'Check your wallet'
+    name = 'Compare 6 digits'
     detail = s.origin.slice(8)
     action = codeTag(s.matchCode)
   } else if (s.access) {
