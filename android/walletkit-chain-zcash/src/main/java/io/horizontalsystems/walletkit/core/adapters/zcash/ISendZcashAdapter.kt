@@ -1,9 +1,10 @@
 package io.horizontalsystems.walletkit.core.adapters.zcash
 
 import cash.z.ecc.android.sdk.model.Proposal
+import io.horizontalsystems.walletkit.core.chain.PurchaseReceiver
 import java.math.BigDecimal
 
-interface ISendZcashAdapter {
+interface ISendZcashAdapter : PurchaseReceiver {
     val availableBalance: BigDecimal
 
     suspend fun validate(address: String): ZcashAdapter.ZCashAddressType

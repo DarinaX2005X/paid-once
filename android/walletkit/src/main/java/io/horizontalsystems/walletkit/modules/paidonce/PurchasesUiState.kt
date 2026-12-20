@@ -96,60 +96,64 @@ internal class PurchasesUiState(
         when (screen) {
             PurchaseScreen.Library -> navigation.removeLastOrNull()
             PurchaseScreen.Payment, PurchaseScreen.End -> screen = PurchaseScreen.Detail
-            PurchaseScreen.Review -> decline()
+            PurchaseScreen.Review -> orders.decline()
             else -> library()
         }
     }
 
-    fun decline() = work {
-        val incoming = request ?: return@work
-        // Refusal is final on this phone even if the seller is unreachable.
-        val message = try {
-            client.decline(incoming)
-            R.string.po_declined
-        } catch (_: PaidOnceException) {
-            R.string.po_declined_local
+    val orders = OrderActions()
+
+    inner class OrderActions {
+        fun decline() = work {
+            val incoming = request ?: return@work
+            // Refusal is final on this phone even if the seller is unreachable.
+            val message = try {
+                client.decline(incoming)
+                R.string.po_declined
+            } catch (_: PaidOnceException) {
+                R.string.po_declined_local
+            }
+            selected = null
+            finish(message)
         }
-        selected = null
-        finish(message)
-    }
 
-    fun approve() = work {
-        val incoming = request ?: return@work
-        val orderId = selected?.orderId
-        if (incoming.purpose == "restore" && orderId == null) return@work
-        authenticate(incoming.network)
-        ensurePurchase(incoming.expiresAt > System.currentTimeMillis(), "request_expired")
-        selected = client.approve(incoming, orderId)
-        finish(if (incoming.purpose == "enroll") R.string.po_saved else R.string.po_approved)
-    }
+        fun approve() = work {
+            val incoming = request ?: return@work
+            val orderId = selected?.orderId
+            if (incoming.purpose == "restore" && orderId == null) return@work
+            authenticate(incoming.network)
+            ensurePurchase(incoming.expiresAt > System.currentTimeMillis(), "request_expired")
+            selected = client.approve(incoming, orderId)
+            finish(if (incoming.purpose == "enroll") R.string.po_saved else R.string.po_approved)
+        }
 
-    fun refresh() = work {
-        val record = selected ?: return@work
-        authenticate(record.network)
-        selected = client.refresh(record)
-        finish(R.string.po_updated)
-    }
+        fun refresh() = work {
+            val record = selected ?: return@work
+            authenticate(record.network)
+            selected = client.refresh(record)
+            finish(R.string.po_updated)
+        }
 
-    fun end() = work {
-        val record = selected ?: return@work
-        authenticate(record.network)
-        selected = client.endSession(record)
-        finish(R.string.po_ended)
-    }
+        fun end() = work {
+            val record = selected ?: return@work
+            authenticate(record.network)
+            selected = client.endSession(record)
+            finish(R.string.po_ended)
+        }
 
-    fun payment() = work {
-        val record = selected ?: return@work
-        ensurePurchase(record.network == "testnet" && record.status == "pending", "invalid_invoice")
-        authenticate(record.network)
-        val verified = client.preparePayment(record)
-        checkWallet()
-        ensurePurchase(verified.sameOrder(record) && verified.status == "pending", "invalid_invoice")
-        ensurePurchase((verified.invoiceExpiresAt ?: 0L) > System.currentTimeMillis(), "invalid_invoice")
-        val address = verified.receiver ?: throw PaidOnceException("invalid_invoice")
-        val amount = verified.amountZat.toLongOrNull() ?: throw PaidOnceException("invalid_invoice")
-        ensurePurchase(openPaidOncePayment(navigation, walletId, address, amount), "no_send")
-        screen = PurchaseScreen.Detail
+        fun payment() = work {
+            val record = selected ?: return@work
+            ensurePurchase(record.network == "testnet" && record.status == "pending", "invalid_invoice")
+            authenticate(record.network)
+            val verified = client.preparePayment(record)
+            checkWallet()
+            ensurePurchase(verified.sameOrder(record) && verified.status == "pending", "invalid_invoice")
+            ensurePurchase((verified.invoiceExpiresAt ?: 0L) > System.currentTimeMillis(), "invalid_invoice")
+            val address = verified.receiver ?: throw PaidOnceException("invalid_invoice")
+            val amount = verified.amountZat.toLongOrNull() ?: throw PaidOnceException("invalid_invoice")
+            ensurePurchase(openPaidOncePayment(navigation, walletId, address, amount), "no_send")
+            screen = PurchaseScreen.Detail
+        }
     }
 
     private fun finish(message: Int) {
@@ -198,5 +202,3 @@ internal class PurchasesUiState(
         }
     }
 }
-
-

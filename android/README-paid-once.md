@@ -4,7 +4,7 @@ This testnet fork adds a local **Purchases** list and a request review flow to t
 
 ## Try the native flow
 
-Use a dedicated ARM64 Android device with a screen lock and a new disposable wallet. Do not import a personal recovery phrase. The test build has application ID `dev.paidonce.wallet.testnet`. It uses separate local app data and Android debug signing. Do not uninstall it between enrollment and recovery.
+Use a dedicated ARM64 Android device with a screen lock and a new disposable wallet. Do not import a personal recovery phrase. Wallet screens default to English, independent of the device language. System authentication dialogs use Android settings. The test build has application ID `dev.paidonce.wallet.testnet`. It uses separate local app data and Android debug signing. Do not uninstall it between enrollment and recovery.
 
 1. Build the APK, install it on the authorized test device and open **Paid Once Testnet**. Choose **Create test wallet**, leave advanced options alone and choose **Create**. The standard wallet flow generates the profile locally. No words are needed for this study. Use **Balance → Purchases** to open the library, or use the scanner on Balance. A sandbox enrollment can run with no funds or synced chain.
 2. Start the two issuers per the repository instructions. With a single authorized USB device, forward the issuer ports from the phone to the host.
@@ -28,7 +28,8 @@ Run in this directory using JDK 21, Android SDK platform 37, build tools 37.0.0 
 ```sh
 ./gradlew :app:assembleBaseDebug
 ./gradlew :walletkit:testDebugUnitTest --tests '*PurchaseEntryTest' --tests '*PaidOnce*'
-./gradlew :walletkit-chain-zcash:testDebugUnitTest --tests '*PaidOnceIsolationTest' --tests '*ZcashEndpointPingerTest'
+./gradlew :walletkit-chain-zcash:testDebugUnitTest --tests '*PaidOnceIsolationTest' --tests '*ZcashEndpointPingerTest' --tests '*ZcashSendFlowTest' --tests '*ZcashSubmissionTest'
+./gradlew :architecture-tests:test detekt
 ```
 
 On Windows, use `gradlew.bat` with a short working path. The following example assumes an unused drive letter, that the current directory is this folder, and that `JAVA_HOME` points to JDK 21 and `ANDROID_HOME` to the Android SDK.

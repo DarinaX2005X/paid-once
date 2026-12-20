@@ -49,27 +49,28 @@ private fun PurchaseControls(ui: PurchasesUiState, scan: () -> Unit) {
     when (ui.screen) {
         PurchaseScreen.Library -> {
             PurchaseButton("scan", R.string.po_scan, onClick = scan)
-            PurchaseButton("paste", R.string.po_paste, secondary = true) {
-                ui.go(PurchaseScreen.Paste)
-            }
+            PurchaseButton("paste", R.string.po_paste, onClick = { ui.go(PurchaseScreen.Paste) }, secondary = true)
         }
-        PurchaseScreen.Paste -> PurchaseButton("review", R.string.po_open, enabled = ui.input.text.isNotBlank()) {
-            ui.inspect(ui.input.text)
-        }
+        PurchaseScreen.Paste -> PurchaseButton(
+            "review",
+            R.string.po_open,
+            onClick = { ui.inspect(ui.input.text) },
+            enabled = ui.input.text.isNotBlank()
+        )
         PurchaseScreen.Review -> ReviewControls(ui)
         PurchaseScreen.Result -> {
             if (ui.selected != null) {
-                PurchaseButton("details", R.string.po_details) { ui.go(PurchaseScreen.Detail) }
+                PurchaseButton("details", R.string.po_details, onClick = { ui.go(PurchaseScreen.Detail) })
             }
             PurchaseButton("list", R.string.po_return, secondary = ui.selected != null, onClick = ui::library)
         }
         PurchaseScreen.Detail -> DetailControls(ui)
         PurchaseScreen.Payment -> {
-            PurchaseButton("send", R.string.po_sending, onClick = ui::payment)
+            PurchaseButton("send", R.string.po_sending, onClick = ui.orders::payment)
             PurchaseButton("cancel", R.string.po_cancel, secondary = true, onClick = ui::back)
         }
         PurchaseScreen.End -> {
-            PurchaseButton("confirm_end", R.string.po_end, onClick = ui::end)
+            PurchaseButton("confirm_end", R.string.po_end, onClick = ui.orders::end)
             PurchaseButton("cancel", R.string.po_cancel, secondary = true, onClick = ui::back)
         }
     }
@@ -79,13 +80,13 @@ private fun PurchaseControls(ui: PurchasesUiState, scan: () -> Unit) {
 private fun ReviewControls(ui: PurchasesUiState) {
     val enroll = ui.request?.purpose == "enroll"
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PurchaseButton("decline", R.string.po_decline, Modifier.weight(1f), secondary = true, onClick = ui::decline)
+        PurchaseButton("decline", R.string.po_decline, ui.orders::decline, Modifier.weight(1f), secondary = true)
         PurchaseButton(
             tag = "approve",
             label = if (enroll) R.string.po_save else R.string.po_approve,
             modifier = Modifier.weight(1.3f),
             enabled = enroll || (ui.selected != null && ui.selected?.status != "key_missing"),
-            onClick = ui::approve
+            onClick = ui.orders::approve
         )
     }
 }
@@ -97,11 +98,11 @@ private fun DetailControls(ui: PurchasesUiState) {
         PurchaseButton("list", R.string.po_return, onClick = ui::library)
     } else {
         if (record.canPay()) {
-            PurchaseButton("payment", R.string.po_pay) { ui.go(PurchaseScreen.Payment) }
+            PurchaseButton("payment", R.string.po_pay, onClick = { ui.go(PurchaseScreen.Payment) })
         }
-        PurchaseButton("refresh", R.string.po_refresh, secondary = record.canPay(), onClick = ui::refresh)
+        PurchaseButton("refresh", R.string.po_refresh, secondary = record.canPay(), onClick = ui.orders::refresh)
         if (record.hasSession()) {
-            PurchaseButton("end", R.string.po_end, secondary = true) { ui.go(PurchaseScreen.End) }
+            PurchaseButton("end", R.string.po_end, onClick = { ui.go(PurchaseScreen.End) }, secondary = true)
         }
     }
 }
@@ -110,10 +111,10 @@ private fun DetailControls(ui: PurchasesUiState) {
 private fun PurchaseButton(
     tag: String,
     label: Int,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     secondary: Boolean = false,
     enabled: Boolean = true,
-    onClick: () -> Unit,
 ) {
     HSButton(
         title = stringResource(label),
@@ -128,4 +129,3 @@ internal fun PurchaseRecord.canPay(): Boolean = status == "pending" &&
     network == "testnet" && receiver != null && (invoiceExpiresAt ?: 0L) > System.currentTimeMillis()
 
 internal fun PurchaseRecord.hasSession() = sessionId != null && (sessionEndsAt ?: 0L) > System.currentTimeMillis()
-

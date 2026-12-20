@@ -9,6 +9,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Proxy
@@ -37,21 +38,23 @@ internal object PaidOnceHttp {
             .post(payload.toString().toRequestBody(json))
             .build()
         try {
-            return client.newCall(request).execute().use { response ->
-                ensurePurchase(!response.isRedirect && response.code < 500, "unavailable")
-                val body = response.body ?: throw PaidOnceException("unavailable")
-                ensurePurchase(body.contentType()?.subtype == "json")
-                ensurePurchase(!body.source().request(16_385))
-                val output = parse(body.string())
-                val ok = output["ok"]
-                ensurePurchase(ok?.isJsonPrimitive == true && ok.asJsonPrimitive.isBoolean)
-                if (!ok.asBoolean) throw PaidOnceException(errorCode(output.text("code")))
-                ensurePurchase(response.isSuccessful)
-                output
-            }
+            return client.newCall(request).execute().use(::decode)
         } catch (failure: IOException) {
             throw PaidOnceException("unavailable").apply { initCause(failure) }
         }
+    }
+
+    private fun decode(response: Response): JsonObject {
+        ensurePurchase(!response.isRedirect && response.code < 500, "unavailable")
+        val body = response.body ?: throw PaidOnceException("unavailable")
+        ensurePurchase(body.contentType()?.subtype == "json")
+        ensurePurchase(!body.source().request(16_385))
+        val output = parse(body.string())
+        val ok = output["ok"]
+        ensurePurchase(ok?.isJsonPrimitive == true && ok.asJsonPrimitive.isBoolean)
+        if (!ok.asBoolean) throw PaidOnceException(errorCode(output.text("code")))
+        ensurePurchase(response.isSuccessful)
+        return output
     }
 
     private fun errorCode(code: String) = when (code) {

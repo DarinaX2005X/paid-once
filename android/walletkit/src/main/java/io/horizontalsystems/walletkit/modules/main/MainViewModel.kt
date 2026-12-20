@@ -206,7 +206,8 @@ class MainViewModel(
     // refuses. Accounts load after this view model is built
     // (App.startTasks -> initDefaultPinLevel), so treating "not loaded yet" as a watch account
     // would drop the tab from the first frame and shift the bar under the user once it arrives.
-    private fun isSwapTabEnabled(): Boolean = false
+    private fun isSwapTabEnabled(): Boolean = io.horizontalsystems.walletkit.core.App.instance.isSwapEnabled &&
+        accountManager.activeAccount?.isWatchAccount != true
 
 
     fun whatsNewShown() {

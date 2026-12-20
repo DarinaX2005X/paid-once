@@ -33,21 +33,24 @@ internal suspend fun openPaidOncePayment(
     address: String,
     zatoshis: Long,
 ): Boolean {
-    if (!currentProfile(walletId) || !PurchaseEntry.possibleInvoice(address, zatoshis)) return false
     val wallet = App.walletManager.activeWallets.singleOrNull {
         it.account.id == walletId && it.token.blockchainType == BlockchainType.Zcash
     } ?: return false
-    val adapter = App.adapterManager.getAdapterForWallet<IAdapter>(wallet) as? PurchaseReceiver ?: return false
-    val valid = try {
+    val adapter = App.adapterManager.getAdapterForWallet<IAdapter>(wallet) as? PurchaseReceiver
+    val eligible = currentProfile(walletId) && PurchaseEntry.possibleInvoice(address, zatoshis)
+    val reviewed = eligible && adapter != null && validReceiver(adapter, address)
+    val ready = reviewed && currentProfile(walletId) && App.adapterManager.getAdapterForWallet<IAdapter>(wallet) === adapter
+    if (ready) {
+        navigation.slideFromRight(SendRecipientPage(wallet, address, BigDecimal.valueOf(zatoshis, 8)))
+    }
+    return ready
+}
+
+private suspend fun validReceiver(adapter: PurchaseReceiver, address: String): Boolean =
+    try {
         withContext(Dispatchers.IO) { adapter.isOrchardInvoice(address) }
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
         false
     }
-    if (!valid || !currentProfile(walletId) || App.adapterManager.getAdapterForWallet<IAdapter>(wallet) !== adapter) {
-        return false
-    }
-    navigation.slideFromRight(SendRecipientPage(wallet, address, BigDecimal.valueOf(zatoshis, 8)))
-    return true
-}

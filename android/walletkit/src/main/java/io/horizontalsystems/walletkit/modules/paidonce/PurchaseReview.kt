@@ -23,22 +23,24 @@ import io.horizontalsystems.walletkit.uiv3.TestTags
 
 @Composable
 internal fun PurchaseReview(ui: PurchasesUiState, request: PurchaseRequest) {
-    val save = request.purpose == "enroll"
-    PurchaseIdentity(request.title, request.origin)
-    ComparisonCode(request.matchCode)
-    PurchaseHint(R.string.po_match)
-    PurchaseHint(if (save) R.string.po_save_intro else R.string.po_proof)
-    if (!ui.secured && request.network == "sandbox") PurchaseHint(R.string.po_unlocked)
-    if (!save) MatchingOrders(ui, request)
-    Column(Modifier.purchaseGroup()) {
-        PurchasePair(R.string.po_network, stringResource(networkText(request.network)), "network")
-        PurchasePair(R.string.po_access, terms(request.durationDays), "terms")
-        if (save) {
-            PurchasePair(R.string.po_amount, price(request.network, request.amountZat), "price")
-        } else {
-            ui.selected?.entitlementEndsAt?.let { PurchasePair(R.string.po_date, dateText(it), "ends_at") }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val save = request.purpose == "enroll"
+        PurchaseIdentity(request.title, request.origin)
+        ComparisonCode(request.matchCode)
+        PurchaseHint(R.string.po_match)
+        PurchaseHint(if (save) R.string.po_save_intro else R.string.po_proof)
+        if (!ui.secured && request.network == "sandbox") PurchaseHint(R.string.po_unlocked)
+        if (!save) MatchingOrders(ui, request)
+        Column(Modifier.purchaseGroup()) {
+            PurchasePair(R.string.po_network, stringResource(networkText(request.network)), "network")
+            PurchasePair(R.string.po_access, terms(request.durationDays), "terms")
+            if (save) {
+                PurchasePair(R.string.po_amount, price(request.network, request.amountZat), "price")
+            } else {
+                ui.selected?.entitlementEndsAt?.let { PurchasePair(R.string.po_date, dateText(it), "ends_at") }
+            }
+            PurchasePair(R.string.po_deadline, dateText(request.expiresAt), "deadline")
         }
-        PurchasePair(R.string.po_deadline, dateText(request.expiresAt), "deadline")
     }
 }
 

@@ -42,11 +42,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -54,56 +50,27 @@ import io.horizontalsystems.designkit.components.ButtonVariant
 import io.horizontalsystems.designkit.components.HSButton
 import io.horizontalsystems.designkit.theme.ComposeAppTheme
 import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.stats.StatEvent
-import io.horizontalsystems.walletkit.core.stats.StatPage
-import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.modules.createaccount.CreateAccountStandardPage
-import io.horizontalsystems.walletkit.modules.importwallet.ImportWalletSheet
 import io.horizontalsystems.walletkit.modules.manageaccounts.ManageAccountsModule
 import io.horizontalsystems.walletkit.modules.nav3.EntryPage
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
-import io.horizontalsystems.walletkit.ui.helpers.LinkHelper
 import io.horizontalsystems.walletkit.uiv3.TestTags
 import io.horizontalsystems.walletkit.uiv3.components.bottombars.bottomEdgeSpace
-import io.horizontalsystems.walletkit.uiv3.components.text.textWithLinks
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * The first screen of a new install. It stays the app's entry until the
- * first wallet is created or imported, so it offers nothing but those two.
- */
+/** The test profile can be created locally. Onboarding never solicits an existing wallet. */
 @Composable
 fun WelcomeScreen(navigation: HSNavigation) {
-    // The welcome screen is the entry page's content, and the entry page shows
-    // the main screen once a wallet exists
-    val afterWalletAdded = ManageAccountsModule.Input(EntryPage::class, false)
-
-    val context = LocalContext.current
-
     WelcomeContent(
         onCreate = {
-            navigation.slideFromRight(CreateAccountStandardPage(afterWalletAdded))
-            stat(page = StatPage.Welcome, event = StatEvent.Open(StatPage.NewWallet))
-        },
-        onImport = {
-            navigation.slideFromBottom(ImportWalletSheet(afterWalletAdded))
-            stat(page = StatPage.Welcome, event = StatEvent.Open(StatPage.ImportWallet))
-        },
-        onTerms = {
-            LinkHelper.openLinkInAppBrowser(context, App.appConfigProvider.termsOfUseLink)
-            stat(page = StatPage.Welcome, event = StatEvent.Open(StatPage.Terms))
+            navigation.slideFromRight(CreateAccountStandardPage(ManageAccountsModule.Input(EntryPage::class, false)))
         },
     )
 }
 
 @Composable
-private fun WelcomeContent(
-    onCreate: () -> Unit,
-    onImport: () -> Unit,
-    onTerms: () -> Unit,
-) {
+private fun WelcomeContent(onCreate: () -> Unit) {
     // With system animations turned off the screen is shown as it ends up
     val context = LocalContext.current
     val still = LocalInspectionMode.current || remember {
@@ -123,7 +90,6 @@ private fun WelcomeContent(
     val logoRise = remember { Animatable(0f) }
     var shownLines by remember { mutableIntStateOf(if (settled) Int.MAX_VALUE else 0) }
     var tailShown by remember { mutableStateOf(settled) }
-    var secondButtonShown by remember { mutableStateOf(settled) }
     var consentShown by remember { mutableStateOf(settled) }
 
     val titleLines = stringResource(R.string.PaidOnce_Title).lines()
@@ -150,8 +116,6 @@ private fun WelcomeContent(
             tailShown = true
             entrancePlayed = true
 
-            waitUntil(WelcomeTimeline.SECOND_BUTTON)
-            secondButtonShown = true
 
             waitUntil(WelcomeTimeline.CONSENT)
             consentShown = true
@@ -285,8 +249,7 @@ private fun WelcomeContent(
 
                 if (!consentShown) {
                     // Hiding the buttons leaves them tappable, so this takes the
-                    // taps. It stays until the consent line appears, since a tap
-                    // on a button agrees to what that line says.
+                    // taps until the testnet warning is visible.
                     Box(
                         Modifier
                             .matchParentSize()
@@ -340,21 +303,6 @@ private fun Reveal(
     }
 }
 
-/** The consent sentence with the documents' name as its one link. */
-@Composable
-private fun consentText(onTerms: () -> Unit): AnnotatedString {
-    val terms = stringResource(R.string.Welcome_TermsAndPrivacyPolicy)
-    val sentence = stringResource(R.string.Welcome_Consent, terms)
-    val linkStyle = TextLinkStyles(
-        style = SpanStyle(
-            fontWeight = ComposeAppTheme.typography.captionSB.fontWeight,
-            textDecoration = TextDecoration.Underline,
-        )
-    )
-
-    return textWithLinks(sentence, listOf(terms to onTerms), linkStyle)
-}
-
 // A fast start with a long soft landing, for what comes in
 private val RevealEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private val LeaveEasing = CubicBezierEasing(0.4f, 0f, 1f, 1f)
@@ -367,7 +315,6 @@ private object WelcomeTimeline {
     const val FIRST_LINE = 2.45f
     const val LINE_STEP = 0.18f
     const val TAIL = 3.25f
-    const val SECOND_BUTTON = 3.33f
     const val CONSENT = 3.55f
 }
 
@@ -380,6 +327,6 @@ private val TitleLineGap = 2.dp
 @Composable
 private fun Preview_WelcomeScreen() {
     ComposeAppTheme {
-        WelcomeContent(onCreate = {}, onImport = {}, onTerms = {})
+        WelcomeContent(onCreate = {})
     }
 }

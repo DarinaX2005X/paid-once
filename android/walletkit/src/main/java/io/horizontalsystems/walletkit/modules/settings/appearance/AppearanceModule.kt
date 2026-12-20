@@ -43,9 +43,9 @@ object AppearanceDefaults {
     val theme = ThemeType.System
     val baseCurrencyCode = "USD"
     val launchPage = LaunchPage.Auto
-    val marketsTabEnabled = false
+    const val marketsTabEnabled = false
     val priceChangeInterval = PriceChangeInterval.LAST_24H
-    val balanceTabButtonsEnabled = false
+    const val balanceTabButtonsEnabled = false
     val chartButtonEnabled = true
     val amountRoundingEnabled = true
     val balanceViewType = BalanceViewType.CoinThenFiat

@@ -31,7 +31,6 @@ import cash.z.ecc.android.sdk.tool.DerivationTool
 import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
 import com.zodl.slipstream.SlipstreamSynchronizer
-import io.horizontalsystems.walletkit.core.chain.PurchaseReceiver
 import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.walletkit.core.AdapterState
 import io.horizontalsystems.walletkit.core.App
@@ -91,7 +90,7 @@ class ZcashAdapter(
     private val lightWalletEndpoint: LightWalletEndpoint,
     // The other servers the wallet may send through that answer, best first
     private val otherEndpointsThatAnswer: suspend () -> List<LightWalletEndpoint> = { emptyList() },
-) : IAdapter, IBalanceAdapter, IReceiveAdapter, ITransactionsAdapter, ISendZcashAdapter, PurchaseReceiver {
+) : IAdapter, IBalanceAdapter, IReceiveAdapter, ITransactionsAdapter, ISendZcashAdapter {
 
     private val accountBirthday: Long?
     private val existingWallet = localStorage.zcashAccountIds.contains(wallet.account.id)

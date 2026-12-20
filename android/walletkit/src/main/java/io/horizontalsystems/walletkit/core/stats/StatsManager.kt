@@ -43,7 +43,7 @@ import java.time.Instant
 import java.util.concurrent.Executors
 
 fun stat(page: StatPage, event: StatEvent, section: StatSection? = null) {
-    // Telemetry disabled for the Paid Once testnet build.
+    App.statsManager.logStat(page, section, event)
 }
 
 class StatsManager(
@@ -54,7 +54,7 @@ class StatsManager(
     private val backgroundManager: BackgroundManager,
 ) {
     private val scope = CoroutineScope(Dispatchers.IO)
-    private var uiStatsEnabled = localStorage.uiStatsEnabled ?: false
+    private var uiStatsEnabled = false
 
     private val _uiStatsEnabledFlow = MutableStateFlow(uiStatsEnabled)
     val uiStatsEnabledFlow = _uiStatsEnabledFlow.asStateFlow()
@@ -129,6 +129,8 @@ class StatsManager(
     }
 
     fun toggleUiStats(enabled: Boolean) {
+        // Test wallets never collect or upload activity. Allow only clearing a stale preference.
+        if (enabled) return
         localStorage.uiStatsEnabled = enabled
         uiStatsEnabled = enabled
         _uiStatsEnabledFlow.update { enabled }

@@ -142,25 +142,31 @@ class MarketKitWrapper(
 
     private fun List<String>.removeCustomCoins(): List<String> = filterNot { it.isCustomCoin }
 
-    // TAZ has no fiat quote. Keep MarketKit only for its bundled token metadata.
-    fun refreshCoinPrices(currencyCode: String) = Unit
+    // Retain the wallet price API for callers while providing no quote service for TAZ.
+    private val pricing: MarketKit? = null
 
-    fun coinPrice(coinUid: String, currencyCode: String): CoinPrice? = null
+    fun refreshCoinPrices(currencyCode: String) {
+        pricing?.refreshCoinPrices(currencyCode)
+    }
 
-    fun coinPriceMap(coinUids: List<String>, currencyCode: String): Map<String, CoinPrice> = emptyMap()
+    fun coinPrice(coinUid: String, currencyCode: String): CoinPrice? = pricing?.coinPrice(coinUid, currencyCode)
 
-    fun coinPriceObservable(tag: String, coinUid: String, currencyCode: String): Flow<CoinPrice> = neverFlow()
+    fun coinPriceMap(coinUids: List<String>, currencyCode: String): Map<String, CoinPrice> =
+        pricing?.coinPriceMap(coinUids, currencyCode).orEmpty()
+
+    fun coinPriceObservable(tag: String, coinUid: String, currencyCode: String): Flow<CoinPrice> =
+        pricing?.coinPriceObservable(tag, coinUid, currencyCode) ?: neverFlow()
 
     fun coinPriceMapObservable(tag: String, coinUids: List<String>, currencyCode: String): Flow<Map<String, CoinPrice>> =
-        neverFlow()
+        pricing?.coinPriceMapObservable(tag, coinUids, currencyCode) ?: neverFlow()
 
     // Coin Historical Price
 
     suspend fun coinHistoricalPriceSingle(coinUid: String, currencyCode: String, timestamp: Long): BigDecimal? =
-        null
+        pricing?.coinHistoricalPriceSingle(coinUid, currencyCode, timestamp)
 
     fun coinHistoricalPrice(coinUid: String, currencyCode: String, timestamp: Long) =
-        if (coinUid.isCustomCoin) null else marketKit.coinHistoricalPrice(coinUid, currencyCode, timestamp)
+        pricing?.coinHistoricalPrice(coinUid, currencyCode, timestamp)
 
     // Posts
 

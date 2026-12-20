@@ -22,17 +22,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.horizontalsystems.designkit.components.HSInput
 import io.horizontalsystems.designkit.components.InputType
 import io.horizontalsystems.designkit.theme.ComposeAppTheme
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.uiv3.TestTags
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 internal fun PurchaseLibrary(ui: PurchasesUiState) {
@@ -57,34 +52,38 @@ internal fun PurchaseLibrary(ui: PurchasesUiState) {
 
 @Composable
 internal fun PurchaseInput(ui: PurchasesUiState) {
-    PurchaseHint(R.string.po_paste_body)
-    HSInput(
-        value = ui.input,
-        onValueChange = { if (it.text.length <= 1024) ui.input = it },
-        type = InputType.Area,
-        enabled = !ui.busy,
-        minLines = 3,
-        maxLines = 6,
-        hint = stringResource(R.string.po_link),
-        textFieldModifier = Modifier.testTag(TestTags.purchasesElement("input")),
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        PurchaseHint(R.string.po_paste_body)
+        HSInput(
+            value = ui.input,
+            onValueChange = { if (it.text.length <= 1024) ui.input = it },
+            type = InputType.Area,
+            enabled = !ui.busy,
+            minLines = 3,
+            maxLines = 6,
+            hint = stringResource(R.string.po_link),
+            textFieldModifier = Modifier.testTag(TestTags.purchasesElement("input")),
+        )
+    }
 }
 
 @Composable
 internal fun PurchaseResult(ui: PurchasesUiState) {
-    Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-        PurchaseStubs(72)
-    }
-    PurchaseTitle(stringResource(ui.result), "result")
-    val record = ui.selected
-    if (record != null) PurchaseSummary(record)
-    when (ui.result) {
-        R.string.po_saved -> PurchaseHint(
-            if (record?.network == "sandbox") R.string.po_sandbox_body else R.string.po_saved_body
-        )
-        R.string.po_approved -> PurchaseHint(R.string.po_approved_body)
-        R.string.po_declined -> PurchaseHint(R.string.po_declined_body)
-        R.string.po_declined_local -> PurchaseHint(R.string.po_declined_offline)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
+            PurchaseStubs(72)
+        }
+        PurchaseTitle(stringResource(ui.result), "result")
+        val record = ui.selected
+        if (record != null) PurchaseSummary(record)
+        when (ui.result) {
+            R.string.po_saved -> PurchaseHint(
+                if (record?.network == "sandbox") R.string.po_sandbox_body else R.string.po_saved_body
+            )
+            R.string.po_approved -> PurchaseHint(R.string.po_approved_body)
+            R.string.po_declined -> PurchaseHint(R.string.po_declined_body)
+            R.string.po_declined_local -> PurchaseHint(R.string.po_declined_offline)
+        }
     }
 }
 
@@ -104,18 +103,20 @@ internal fun PurchaseDetails(ui: PurchasesUiState, record: PurchaseRecord) {
 
 @Composable
 internal fun PurchaseSummary(item: PurchaseRecord) {
-    PurchaseIdentity(item.title, item.origin)
-    Column(Modifier.purchaseGroup()) {
-        PurchasePair(R.string.po_status, stringResource(purchaseMessage(item.status)), "status")
-        PurchasePair(R.string.po_access, terms(item.durationDays), "terms")
-        item.entitlementEndsAt?.let { PurchasePair(R.string.po_date, dateText(it), "ends_at") }
-        if (item.hasSession()) {
-            item.sessionEndsAt?.let { PurchasePair(R.string.po_session_cap, dateText(it), "session") }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        PurchaseIdentity(item.title, item.origin)
+        Column(Modifier.purchaseGroup()) {
+            PurchasePair(R.string.po_status, stringResource(purchaseMessage(item.status)), "status")
+            PurchasePair(R.string.po_access, terms(item.durationDays), "terms")
+            item.entitlementEndsAt?.let { PurchasePair(R.string.po_date, dateText(it), "ends_at") }
+            if (item.hasSession()) {
+                item.sessionEndsAt?.let { PurchasePair(R.string.po_session_cap, dateText(it), "session") }
+            }
+            PurchasePair(R.string.po_amount, price(item.network, item.amountZat), "price")
+            PurchasePair(R.string.po_order, item.orderId.takeLast(10), "order")
         }
-        PurchasePair(R.string.po_amount, price(item.network, item.amountZat), "price")
-        PurchasePair(R.string.po_order, item.orderId.takeLast(10), "order")
+        PurchaseHint(networkText(item.network), "network")
     }
-    PurchaseHint(networkText(item.network), "network")
 }
 
 @Composable
@@ -182,86 +183,3 @@ private fun PurchaseStubs(side: Int) {
         }
     }
 }
-
-@Composable
-internal fun PurchaseIdentity(title: String, origin: String) {
-    PurchaseTitle(title)
-    Text(
-        text = origin,
-        modifier = Modifier.fillMaxWidth().testTag(TestTags.purchasesElement("origin")),
-        style = ComposeAppTheme.typography.headline2,
-        color = ComposeAppTheme.colors.leah,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-internal fun PurchaseTitle(title: String, tag: String = "title") {
-    Text(
-        text = title,
-        modifier = Modifier.fillMaxWidth().testTag(TestTags.purchasesElement(tag)),
-        style = ComposeAppTheme.typography.title3,
-        color = ComposeAppTheme.colors.leah,
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-internal fun PurchaseHint(textId: Int, tag: String? = null) {
-    Text(
-        text = stringResource(textId),
-        modifier = if (tag == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().testTag(TestTags.purchasesElement(tag)),
-        style = ComposeAppTheme.typography.subhead,
-        color = ComposeAppTheme.colors.leah.copy(alpha = .8f),
-        textAlign = TextAlign.Center,
-    )
-}
-
-@Composable
-internal fun Modifier.purchaseGroup() = fillMaxWidth()
-    .clip(RoundedCornerShape(16.dp))
-    .background(ComposeAppTheme.colors.lawrence)
-    .padding(horizontal = 14.dp, vertical = 8.dp)
-
-@Composable
-internal fun PurchasePair(label: Int, value: String, tag: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = stringResource(label),
-            modifier = Modifier.weight(.85f),
-            color = ComposeAppTheme.colors.leah.copy(alpha = .76f),
-            style = ComposeAppTheme.typography.subhead,
-        )
-        Text(
-            text = value,
-            modifier = Modifier.weight(1.15f).testTag(TestTags.purchasesElement(tag)),
-            color = ComposeAppTheme.colors.leah,
-            style = ComposeAppTheme.typography.subheadSB,
-            textAlign = TextAlign.End,
-        )
-    }
-}
-
-internal fun dateText(at: Long): String = Instant.ofEpochMilli(at)
-    .atZone(ZoneId.systemDefault())
-    .format(DateTimeFormatter.ofPattern("MMM d, yyyy · HH:mm", Locale.US))
-
-internal fun networkText(network: String) =
-    if (network == "sandbox") R.string.po_sandbox else R.string.po_testnet
-
-@Composable
-internal fun terms(days: Int?): String = if (days == null) {
-    stringResource(R.string.po_permanent)
-} else {
-    stringResource(R.string.po_days, days)
-}
-
-@Composable
-internal fun price(network: String, amount: String): String {
-    val coins = amount.toBigDecimalOrNull()?.movePointLeft(8)?.stripTrailingZeros()?.toPlainString() ?: "—"
-    return stringResource(if (network == "sandbox") R.string.po_sandbox_amount else R.string.po_testnet_amount, coins)
-}
-

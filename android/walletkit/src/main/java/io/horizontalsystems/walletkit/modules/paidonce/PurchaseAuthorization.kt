@@ -43,11 +43,19 @@ internal fun purchaseMessage(code: String): Int = when (code) {
     "ended", "expired" -> R.string.po_expired
     "refund", "refunded" -> R.string.po_refund
     "suspended" -> R.string.po_suspended
+    else -> purchaseError(code)
+}
+
+private fun purchaseError(code: String): Int = when (code) {
     "auth_cancel" -> R.string.po_auth_cancel
     "authentication_required" -> R.string.po_auth_required
     "wrong_wallet", "unauthorized" -> R.string.po_wrong_wallet
     "key_missing" -> R.string.po_missing
     "unknown_issuer" -> R.string.po_unknown
+    else -> requestError(code)
+}
+
+private fun requestError(code: String): Int = when (code) {
     "request_expired" -> R.string.po_timeout
     "invalid_request" -> R.string.po_invalid
     "invalid_invoice" -> R.string.po_invoice

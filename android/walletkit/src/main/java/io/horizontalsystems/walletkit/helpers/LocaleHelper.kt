@@ -11,7 +11,9 @@ object LocaleHelper {
 
     val fallbackLocale: Locale = Locale.ENGLISH
 
-    private const val SELECTED_LANGUAGE = "Locale.Helper.Selected.Language"
+    // Upstream persisted the system language on first launch. Keep only an explicit
+    // selection made inside this test fork, including when updating an earlier pilot.
+    private const val SELECTED_LANGUAGE = "PaidOnce.Selected.Language"
     private val RTL: Set<String> by lazy {
         hashSetOf(
             "ar",
@@ -34,32 +36,7 @@ object LocaleHelper {
         return updateContextLocale(context, locale)
     }
 
-    fun getLocale(context: Context): Locale {
-        val storedLocale = getStoredLocale(context)
-        storedLocale?.let {
-            return storedLocale
-        }
-
-        return getSystemLocale(context)
-    }
-
-    private fun getSystemLocale(context: Context): Locale {
-        val systemLocale = context.resources.configuration.locales.get(0)
-        var tag = systemLocale.toLanguageTag()
-
-        //App language tags are in the format "en", except "pt-BR"
-        if (tag.contains("-") && tag != LocaleType.pt_br.tag) {
-            tag = tag.split("-")[0]
-        }
-
-        //use system locale if it is supported by app, else use fallback locale
-        if (LocaleType.values().map { it.tag }.contains(tag)) {
-            val localeFromSupportedTag = Locale.forLanguageTag(tag)
-            setLocale(context, localeFromSupportedTag)
-            return localeFromSupportedTag
-        }
-        return fallbackLocale
-    }
+    fun getLocale(context: Context): Locale = getStoredLocale(context) ?: fallbackLocale
 
     fun setLocale(context: Context, locale: Locale) {
         persist(context, locale)
@@ -82,7 +59,6 @@ object LocaleHelper {
 
         val configuration = Configuration()
         configuration.setLocale(locale)
-        configuration.setLayoutDirection(locale)
         configuration.setLayoutDirection(locale)
 
         return context.createConfigurationContext(configuration)
