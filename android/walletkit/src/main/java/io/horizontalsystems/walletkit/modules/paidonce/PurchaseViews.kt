@@ -79,7 +79,6 @@ internal fun PurchaseResult(ui: PurchasesUiState) {
             R.string.po_saved -> PurchaseHint(
                 if (record?.network == "sandbox") R.string.po_sandbox_body else R.string.po_saved_body
             )
-            R.string.po_approved -> PurchaseHint(R.string.po_approved_body)
             R.string.po_declined -> PurchaseHint(R.string.po_declined_body)
             R.string.po_declined_local -> PurchaseHint(R.string.po_declined_offline)
         }

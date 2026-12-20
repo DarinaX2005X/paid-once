@@ -40,11 +40,11 @@ class PaidOnceClient(context: Context, private val walletId: String) {
         PurchaseRequest(challenge, matches)
     }
 
-    suspend fun approve(request: PurchaseRequest, orderId: String? = null): PurchaseRecord = operation {
+    internal suspend fun approve(request: PurchaseRequest, orderId: String? = null): PurchaseApproval = operation {
         val offer = PaidOnceProtocol.offer(request.origin, debug)
         PaidOnceProtocol.checkRequest(request.challenge, offer, request.requestId, System.currentTimeMillis())
         when (request.purpose) {
-            "enroll" -> exchange.enroll(request)
+            "enroll" -> PurchaseApproval(exchange.enroll(request))
             "restore" -> exchange.restore(request, orderId)
             else -> throw PaidOnceException("invalid_request")
         }

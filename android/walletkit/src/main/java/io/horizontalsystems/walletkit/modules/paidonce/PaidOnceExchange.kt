@@ -43,14 +43,17 @@ internal class PaidOnceExchange(
         return store.save(PaidOnceProtocol.invoice(record, invoice, jwk, System.currentTimeMillis()))
     }
 
-    fun restore(request: PurchaseRequest, orderId: String?): PurchaseRecord {
+    fun restore(request: PurchaseRequest, orderId: String?): PurchaseApproval {
         val match = if (orderId == null) request.matches.singleOrNull()
         else request.matches.singleOrNull { it.orderId == orderId }
         val record = current(match ?: throw PaidOnceException("key_missing"))
         ensurePurchase(record.origin == request.origin && record.sku == request.sku && record.network == request.network)
         val message = request.challenge.deepCopy().apply { addProperty("orderId", record.orderId) }
-        val granted = submit(record, "approve", message)
-        return store.save(PaidOnceProtocol.approved(record, granted, request.expiresAt))
+        val response = submit(record, "approve", message)
+        val approval = PaidOnceProtocol.approved(record, response, request.expiresAt)
+        // Only the order and revocation handle belong in local storage.
+        store.save(approval.record)
+        return approval
     }
 
     private fun current(record: PurchaseRecord): PurchaseRecord = store.read().singleOrNull {

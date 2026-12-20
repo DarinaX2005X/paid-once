@@ -16,10 +16,11 @@ Use a dedicated ARM64 Android device with a screen lock and a new disposable wal
 
 3. Open the merchant on the laptop. Start a checkout. Scan the request in the wallet or paste the request text. Verify the host, product and code on your own browser. Approve saving the purchase and complete local authentication. The order gets its own key. Saving neither transfers funds nor activates the purchase.
 4. In the **sandbox**, select the merchant's simulated payment action. No blockchain evidence results. In **testnet** mode use only authorized disposable TAZ. Wait for synchronization, select the verified invoice and check the address, amount and fee in the ordinary send flow before confirming. If the send result is uncertain, reconcile the existing order with the merchant. Do not repeat the payment. The merchant observes and confirms its own receipt.
-5. Approve a separate access request. Use the unlocked download or article. Open a clean browser, visit the same publisher and choose **Restore purchases**. Check the new code and domain, then approve or decline. The original right and end date are unchanged. No transaction proposal or money movement belongs in restoration.
-6. In **Purchases**, check this publisher's status or end access for the selected browser. An end request requires issuer acknowledgement. Open the other publisher separately. Expiry, a refund and revocation remain enforceable by the issuer. Files already saved cannot be withdrawn.
+5. On the first visit, approve a separate access request. Compare the six digits and the merchant domain on both devices. After approval, the wallet displays a **new eight-digit code** in two groups of four. Enter it in the same browser that started the request before the original deadline. Only that browser can collect the session. Never send this code to another person or type it into a page someone sent you. Leaving the code screen or putting the wallet in the background clears the code. If it disappears or expires, start a fresh request.
+6. Open a clean browser, visit the same publisher and choose **Restore purchases**. Repeat the comparison. Choose **Decline** to stop, or approve and complete the eight-digit step on your own screen. The original right and end date are unchanged. A restore never opens the send flow.
+7. In **Purchases**, check this publisher's status or end access for the selected browser. An end request requires issuer acknowledgement. Open the other publisher separately. Expiry, a refund and revocation remain enforceable by the issuer. Files already saved cannot be withdrawn.
 
-Use the debug loopback bridge only for local review. It assumes the test computer and USB connection are trusted. The two issuer origins are fixed in [PaidOnceProtocol.kt](walletkit/src/main/java/io/horizontalsystems/walletkit/modules/paidonce/PaidOnceProtocol.kt). They are intentionally different hosts. No public service needs to receive the wallet's seed, keys or cross-store history. For deployment, replace the local transport with independently configured HTTPS issuers and review the entire distribution and threat model. A copied live request can still trick a user into approving someone else's browser.
+Use the debug loopback bridge only for local review. It assumes the test computer and USB connection are trusted. The two issuer origins are fixed in [PaidOnceProtocol.kt](walletkit/src/main/java/io/horizontalsystems/walletkit/modules/paidonce/PaidOnceProtocol.kt). They are intentionally different hosts. No public service needs to receive the wallet's seed, keys or cross-store history. For deployment, replace the local transport with independently configured HTTPS issuers and review the entire distribution and threat model. A forwarded QR alone cannot complete the updated flow. An attacker can still ask the user to relay the final code.
 
 ## Build
 
@@ -27,7 +28,7 @@ Run in this directory using JDK 21, Android SDK platform 37, build tools 37.0.0 
 
 ```sh
 ./gradlew :app:assembleBaseDebug
-./gradlew :walletkit:testDebugUnitTest --tests '*PurchaseEntryTest' --tests '*PaidOnce*'
+./gradlew :walletkit:testDebugUnitTest --tests '*PurchaseEntryTest' --tests '*PaidOnce*' --tests '*FinishCodeTest'
 ./gradlew :walletkit-chain-zcash:testDebugUnitTest --tests '*PaidOnceIsolationTest' --tests '*ZcashEndpointPingerTest' --tests '*ZcashSendFlowTest' --tests '*ZcashSubmissionTest'
 ./gradlew :architecture-tests:test detekt
 ```

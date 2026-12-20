@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import io.horizontalsystems.walletkit.BuildConfig
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
@@ -20,6 +21,7 @@ internal enum class PurchaseScreen(val title: Int) {
     Library(R.string.po_library),
     Paste(R.string.po_paste),
     Review(R.string.po_restore),
+    Finish(R.string.po_finish),
     Detail(R.string.po_details),
     Result(R.string.po_library),
     Payment(R.string.po_pay),
@@ -47,7 +49,7 @@ internal class PurchasesUiState(
     var request by mutableStateOf<PurchaseRequest?>(null)
         private set
     var selected by mutableStateOf<PurchaseRecord?>(null)
-    var result by mutableStateOf(R.string.po_approved)
+    var result by mutableStateOf(R.string.po_library)
         private set
     val secured = activity.getSystemService(KeyguardManager::class.java).isDeviceSecure
     val header: Int
@@ -72,6 +74,7 @@ internal class PurchasesUiState(
     }
 
     fun library() = work {
+        orders.clearCode()
         screen = PurchaseScreen.Library
         selected = null
         request = null
@@ -116,6 +119,14 @@ internal class PurchasesUiState(
     val orders = OrderActions()
 
     inner class OrderActions {
+        var code by mutableStateOf<FinishCode?>(null)
+            private set
+
+        fun clearCode() {
+            code?.clear()
+            code = null
+        }
+
         fun decline() = work {
             val incoming = request ?: return@work
             // Refusal is final on this phone even if the seller is unreachable.
@@ -135,8 +146,22 @@ internal class PurchasesUiState(
             if (incoming.purpose == "restore" && orderId == null) return@work
             authenticate(incoming.network)
             ensurePurchase(incoming.expiresAt > System.currentTimeMillis(), "request_expired")
-            selected = client.approve(incoming, orderId)
-            finish(if (incoming.purpose == "enroll") R.string.po_saved else R.string.po_approved)
+            val response = client.approve(incoming, orderId)
+            checkWallet()
+            selected = response.record
+            if (incoming.purpose == "enroll") {
+                finish(R.string.po_saved)
+            } else {
+                val secret = response.code ?: throw PaidOnceException("invalid_request")
+                ensurePurchase(secret.deadline > System.currentTimeMillis(), "request_expired")
+                request = null
+                screen = PurchaseScreen.Finish
+                if (activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    code = secret
+                } else {
+                    secret.clear()
+                }
+            }
         }
 
         fun refresh() = work {

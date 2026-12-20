@@ -58,6 +58,11 @@ private fun PurchaseControls(ui: PurchasesUiState, scan: () -> Unit) {
             enabled = ui.input.text.isNotBlank()
         )
         PurchaseScreen.Review -> ReviewControls(ui)
+        PurchaseScreen.Finish -> PurchaseButton(
+            tag = "hide_code",
+            label = if (ui.orders.code != null) R.string.po_hide_code else R.string.po_return,
+            onClick = ui::library,
+        )
         PurchaseScreen.Result -> {
             if (ui.selected != null) {
                 PurchaseButton("details", R.string.po_details, onClick = { ui.go(PurchaseScreen.Detail) })

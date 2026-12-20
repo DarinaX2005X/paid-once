@@ -43,8 +43,13 @@
     <string name="po_approve" translatable="false">Approve</string>
     <string name="po_saved" translatable="false">Purchase saved</string>
     <string name="po_saved_body" translatable="false">The seller still needs to confirm payment. Check the original order before sending anything.</string>
-    <string name="po_approved" translatable="false">Request approved</string>
-    <string name="po_approved_body" translatable="false">Return to the browser that started the request. If it lost connection, reconnect there. No payment was sent.</string>
+    <string name="po_finish" translatable="false">Finish on your computer</string>
+    <string name="po_finish_prompt" translatable="false">Type this one-time code only at %1$s on your own computer.</string>
+    <string name="po_finish_warning" translatable="false">Never tell anyone this code. A person who asked you to scan a request could use it to open your purchase.</string>
+    <string name="po_finish_waiting" translatable="false">Access still needs this code. No ZEC was sent.</string>
+    <string name="po_hide_code" translatable="false">Hide code</string>
+    <string name="po_code_hidden" translatable="false">Code no longer visible</string>
+    <string name="po_code_restart" translatable="false">Check your browser. If access is still locked, start a new restore request there.</string>
     <string name="po_declined" translatable="false">Request declined</string>
     <string name="po_declined_local" translatable="false">Declined on this phone</string>
     <string name="po_declined_offline" translatable="false">The seller did not confirm your refusal. Cancel the request in your browser or let it expire. This wallet sent no approval.</string>

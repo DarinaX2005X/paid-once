@@ -122,6 +122,7 @@ private fun PurchaseBody(ui: PurchasesUiState) {
         PurchaseScreen.Library -> PurchaseLibrary(ui)
         PurchaseScreen.Paste -> PurchaseInput(ui)
         PurchaseScreen.Review -> ui.request?.let { PurchaseReview(ui, it) }
+        PurchaseScreen.Finish -> ui.selected?.let { FinishInBrowser(ui, it) }
         PurchaseScreen.Detail -> ui.selected?.let { PurchaseDetails(ui, it) }
         PurchaseScreen.Result -> PurchaseResult(ui)
         PurchaseScreen.Payment -> ui.selected?.let {

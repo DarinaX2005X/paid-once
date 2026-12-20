@@ -103,14 +103,16 @@ internal object PaidOnceProtocol {
         return record.copy(receiver = receiver, invoiceExpiresAt = expires, status = "pending")
     }
 
-    fun approved(record: PurchaseRecord, result: JsonObject, deadline: Long): PurchaseRecord {
+    fun approved(record: PurchaseRecord, result: JsonObject, deadline: Long): PurchaseApproval {
         val sessionId = result.text("sessionId")
         ensurePurchase(id.matches(sessionId))
         val ends = entitlementEnd(result)
         ensurePurchase((record.durationDays == null) == (ends == null))
         // Exchange starts the browser's clock. Keep the close control until the latest possible end.
         val latest = minOf(deadline + 900_000, ends ?: Long.MAX_VALUE)
-        return record.copy(status = "active", sessionId = sessionId, sessionEndsAt = latest, entitlementEndsAt = ends)
+        val code = FinishCode(result.text("finishCode"), deadline)
+        val active = record.copy(status = "active", sessionId = sessionId, sessionEndsAt = latest, entitlementEndsAt = ends)
+        return PurchaseApproval(active, code)
     }
 
     fun entitlementEnd(data: JsonObject): Long? =
