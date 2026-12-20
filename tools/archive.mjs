@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { zipSync } from 'fflate'
+import { createHash } from 'node:crypto'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const manifest = JSON.parse(await readFile(join(root, 'tools', 'web-files.json'), 'utf8'))
@@ -43,7 +44,9 @@ for (const path of manifest) {
 entries['START.md'] = Buffer.from(
   '# Paid Once web kit\n\nUse Node 22.15 or newer. Run npm ci, npm test and npm start. Open http://127.0.0.3:4210/. The full repository is required for Android and the testnet observer.\n',
 )
-const bytes = zipSync(entries)
+// ZIP DOS timestamps are local wall time. Use a fixed format epoch so files
+// compare by content rather than the host's timezone or unpacking date.
+const bytes = zipSync(entries, { mtime: new Date(1980,0,1) })
 await mkdir(join(root, 'dist'), { recursive: true })
 await writeFile(join(root, 'dist', 'paid-once.zip'), bytes)
-console.log('Prepared web example archive')
+console.log('Web SDK SHA-256', createHash('sha256').update(bytes).digest('hex'))

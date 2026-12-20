@@ -64,6 +64,7 @@
   "packages/issuer/payments.mjs",
   "packages/issuer/signatures.mjs",
   "packages/issuer/test/issuer.test.mjs",
+  "packages/issuer/vault.d.ts",
   "packages/issuer/vault.mjs",
   "packages/test-wallet/README.md",
   "packages/test-wallet/index.html",

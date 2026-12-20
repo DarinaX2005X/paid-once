@@ -2,10 +2,10 @@ import {createServer} from 'node:http'
 import {readFileSync, mkdirSync} from 'node:fs'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {join} from 'node:path'
-import {openVault, localKey} from '../../packages/issuer/vault.mjs'
+import {openVault, localKey} from '@paid-once/issuer/vault'
 import {randomBytes} from 'node:crypto'
 import {createInterface} from 'node:readline'
-import {createIssuer} from '../../packages/issuer/index.mjs'
+import {createIssuer} from '@paid-once/issuer'
 import {headers, qrBundle} from '../../tools/static.mjs'
 
 const src = path => new URL(path, import.meta.url)

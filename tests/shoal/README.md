@@ -13,7 +13,7 @@ npm ci
 python tests/shoal/trial.py
 ```
 
-The retained copy uses relative paths into this checkout and a disposable private directory. The original exercise used paths to the separately extracted archive. The local trial needs no network payments, user accounts or camera.
+The retained copy uses workspace package exports for the issuer, local assets and a disposable private directory. The original exercise used paths to the separately extracted archive. Its need to import the vault helper by source path prompted a documented package export. The local trial needs no network payments, user accounts or camera.
 
 | Action | Required observation |
 |---|---|

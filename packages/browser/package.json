@@ -1,6 +1,6 @@
 {
   "name": "@paid-once/browser",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "First-party purchase recovery and optional UI for Paid Once merchants",
   "private": true,
   "type": "module",

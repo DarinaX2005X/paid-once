@@ -25,6 +25,10 @@ await purchase.resume()
 
 Supply the host functions above. Use the issuer's session check on every protected response. A visible button, browser state or callback proves nothing to the server. The optional QR renderer loads the local ES module at `/vendor/qr.js` with a default `toCanvas` provider. See [the local build](../../tools/static.mjs). To supply another trusted local renderer pass `qr`. Keep the code on your own site.
 
+## Wallet trust for a new merchant
+
+The browser widget accepts the operator setting `walletOrigin` for a separate browser test wallet. Configure the merchant issuer with the same wallet origin. The wallet server must return its own list of exact permitted merchant origins from `GET /trusted-origins.json` and permit those origins in its connect-src policy. For the custom sandbox, the response shape is `{"origins":["http://127.0.0.4:4244"]}` and the wallet runs at `http://127.0.0.5:4245`. Keep the local ports consistent in your own configuration. Checkout inputs cannot modify either allowlist. See the [standalone loader](../../lab/merchant.mjs).
+
 ## Headless usage
 
 `createPaidOnce({sku, mode, onChange, onGranted, watchSession, signal})` shares the entire controller with the mounted component. It needs browser fetch, same-origin cookies, location and timers. Only optional `watchSession` listens to window and document events. See the [types](index.d.ts).

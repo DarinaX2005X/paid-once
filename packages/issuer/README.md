@@ -96,6 +96,19 @@ Requests last two minutes from creation. Approval and retries never extend that 
 
 ## Operate and test
 
+Your own fulfillment table also needs protection. The local pilot offers a server-only helper for this purpose. Keep both the database path and key derivation path stable through restarts.
+
+```js
+import { openVault, localKey } from '@paid-once/issuer/vault'
+
+const licenses = openVault('./private/licenses.sqlite')
+const finishKey = localKey('./private/atlas.sqlite', 'finish')
+// Pass finishKey to createIssuer. Never return it in an HTTP response.
+// Call licenses.close() during shutdown.
+```
+
+For a custom checkout the merchant must set walletOrigin, the browser must send the buyer to that wallet origin, and the sandbox wallet must list the issuer on its own origin. See [the wallet setup](../test-wallet/README.md). Using a new website name alone cannot establish trust.
+
 Run `node --test test/issuer.test.mjs` from this package. Tests use ephemeral keys, SQLite files, a controlled clock and synthetic receipt data. No live chain or hardware is exercised.
 
 Use a dedicated, access-controlled database per merchant. Disk ledgers are encrypted and contain amounts, order public keys and receipt identifiers. Restrict the database directory, keys and backups. The pilot removes expired sessions and stale requests on later API activity. It keeps order and receipt records for reconciliation. Define retention, encrypted storage, backup, deletion and dispute policies before deployment.

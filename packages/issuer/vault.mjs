@@ -3,7 +3,7 @@ import { randomBytes, hkdfSync } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, existsSync, lstatSync, readFileSync, writeFileSync, openSync, readSync, closeSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { resolve, join, dirname } from 'node:path'
+import { resolve, join } from 'node:path'
 
 const cache = new Map()
 
