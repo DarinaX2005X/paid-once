@@ -1,0 +1,15 @@
+# Origin and reuse
+
+Paid Once was built during Zcash Build Weekend on 20 December 2026. The product-specific issuer, HTTP protocol, widget, sample merchants, browser test wallet, observer integration, purchase UI, order storage and testnet adaptation are work for this project. AI assistance covered implementation, tests, copy, diagrams, illustrations and audio synthesis. The merchants and orders are fictional.
+
+## Wallet
+
+This is an independent source fork of [Horizontal Systems Unstoppable Wallet for Android](https://github.com/horizontalsystems/unstoppable-wallet-android/tree/90e096fce21d539ee3d87d2e041afb3b9957df81), based on commit `90e096fce21d539ee3d87d2e041afb3b9957df81`. The Android directory contains an attributed, reduced import. It retains upstream branding references for identification. The test build has a separate application ID and icon. There is no upstream endorsement. See the [native change map](android/README-paid-once.md) and [MIT notice](android/LICENSE).
+
+The Horizontal Systems fork of the Zodl Android SDK at `c611f907007804cfc772972994bf398e64ab3fa9` declares AGPL-3.0-only. See the included [SDK license and notices](android/notices/zodl-android-wallet-sdk/) and the pinned Android dependency catalog. Audit transitive notices, corresponding source obligations, branding and signing before distribution. A private development build does not confer a license to use other parties' brands.
+
+## Other dependencies
+
+Node.js provides HTTP, SQLite and cryptographic primitives. The web workspace uses qrcode for local QR rendering, esbuild for bundling it, and fflate for the downloadable source project. Versions are locked in package-lock.json. [Rust dependencies](observer/Cargo.lock) include the Zcash and Orchard libraries, tonic and their dependencies. The observer relies on the public testnet service hosted at testnet.zec.rocks. That service does not receive customer order keys.
+
+[DM Sans](site/assets/dm-sans-LICENSE.txt), [Fraunces](site/assets/fraunces-LICENSE.txt) and [Manrope](site/assets/manrope-LICENSE.txt) are bundled with their SIL Open Font License notices. The illustrative scenes, ticket art, merchant icons, fiction and synthesized audio were created for the demos. The review project includes both short examples and separately mastered merchant files.
