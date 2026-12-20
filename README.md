@@ -4,6 +4,8 @@
 
 Developer Tools & Infrastructure · Unstoppable Open-Source Challenge
 
+**Verified on Android and Zcash testnet.** Two merchants independently recognized shielded test payments. Fresh browser profiles recovered both purchases through the original phone. A declined request stayed locked. [Device, build and receipt evidence](docs/device-trial.md)
+
 ## Run the local demo
 
 With Node.js 22.15+ and npm, run from this folder
@@ -14,23 +16,24 @@ npm test
 npm start
 ```
 
-Open [Paid Once for developers](http://127.0.0.3:4210/) or go straight to [Fieldwork](http://127.0.0.1:4211/) and [Folio](http://localhost:4232/). The default flow works without a phone or funds. Node 22 may warn that SQLite is experimental.
+Open [Paid Once for developers](http://127.0.0.3:4210/). The default flow works without a phone or funds. Node 22 may warn that SQLite is experimental.
 
-1. Choose **Buy** at a merchant, open the test wallet and compare the domain and code. Save the order.
-2. Back at the merchant, simulate the payment. Approve the new access request separately. Download the sound pack or read the story.
-3. End access and choose **Restore purchase**. Decline once. Try again, approve and check that you get the original purchase without paying again.
+1. In [Examples](http://127.0.0.3:4210/#examples), run the permanent license and 30-day access examples side by side. Both use the actual issuer package, a temporary SQLite ledger and signed test requests. The payment and elapsed time are simulated.
+2. Choose **Decline** and run either example again. The protected route returns HTTP 403. With approval it returns 200. The 30-day grant has eight days left after 22 days.
+3. Open [Try SDK](http://127.0.0.3:4210/#trial) to change the offer, test your own return date and export a merchant configuration. Use the [developer guide](http://127.0.0.3:4210/#quickstart) to connect the widget to your server.
 
 | What to inspect | Where |
 |---|---|
 | Use the integration on another product | [SDK guide](http://127.0.0.3:4210/#quickstart) · [Browser controls](packages/browser/README.md) · [Issuer library](packages/issuer/README.md) |
-| See a real merchant session and protected route | [Server](tools/server.mjs) · [HTTP tests](tests/http.test.mjs) |
+| Compare two access policies | [Permanent](lab/fieldwork.mjs) · [Fixed term](lab/folio.mjs) · [Signed HTTP flow](lab/run.mjs) |
+| Verify separate origins and real merchant sessions | [Integration setup](docs/setup.md) · [Server](tools/server.mjs) · [HTTP tests](tests/http.test.mjs) |
 | See the proposed phone experience without installing | [Wallet simulation](http://127.0.0.3:4210/#wallet) |
 | Review the native wallet contribution | [Unstoppable Android fork](android/README-paid-once.md) · [Purchase screens and protocol](android/walletkit/src/main/java/io/horizontalsystems/walletkit/modules/paidonce/) |
 | Review shielded payment observation | [Testnet observer](observer/README.md) · [Matching rules](packages/issuer/payments.mjs) |
 
 ## 1. Team
 
-Darina leads the product, integration and testing. AI assistants contributed to research, design, implementation, media generation, testing and documentation. See [origin and reuse](THIRD-PARTY.md).
+Darina leads the product, integration and testing. AI assistants contributed to research, design, implementation, media generation, testing and documentation. The native client extends [Horizontal Systems’ Unstoppable Wallet](https://github.com/horizontalsystems/unstoppable-wallet-android/tree/90e096fce21d539ee3d87d2e041afb3b9957df81). Its history is preserved as a parent of [the source-history merge](https://github.com/DarinaX2005X/paid-once/commit/af6ce5d38). See [origin and reuse](THIRD-PARTY.md).
 
 ## 2. Project description
 
@@ -48,7 +51,7 @@ For the web path use the commands above. For Android, the full repository includ
 
 ## 5. Running
 
-[Setup and troubleshooting](docs/setup.md) lists exact hosts and storage. The browser SDK communicates with the durable issuer over HTTP on loopback. The separate browser test wallet signs using WebCrypto. Its payment is synthetic. Developer-site illustrations and the Playground have their own in-memory fixtures. Native and testnet instructions are separate. Run `npm run pack:examples` to produce a downloadable web project.
+[Setup and troubleshooting](docs/setup.md) lists exact hosts and storage. The browser SDK communicates with the durable issuer over HTTP on loopback. The separate browser test wallet signs using WebCrypto. Its payment is synthetic. The site’s illustrated wallet and offer editor have separate fixtures. Native and testnet instructions are separate. Starting the project packages the web download. Use `npm run pack:examples` to rebuild it.
 
 ## 6. Testing
 

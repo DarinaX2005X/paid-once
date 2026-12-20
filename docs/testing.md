@@ -28,4 +28,14 @@ The [independent client](../tests/http-client.mjs) uses Node HTTP, a separate co
 
 All cases passed on Windows with Node.js 22.23.5 on December 20, 2026. The suite uses a controlled issuer clock, fixture payments and a deliberate server restart. The duplicate and rollback cases deliver synthetic events directly to the merchant observer interface. The lost-response case repeats the exchange with the state the browser had before receiving its reply.
 
-The result covers real HTTP handlers, signatures, SQLite persistence and protected delivery on one computer. It leaves physical Android approval, real shielded settlement, browser-enforced cookie and CORS behavior, abrupt process failure and human comprehension for separate checks. Do not infer lost-phone recovery from a second cookie jar.
+This suite covers HTTP handlers, signatures, SQLite persistence and protected delivery on one computer. It cannot establish physical Android approval, real shielded settlement, abrupt process failure or human comprehension. Do not infer lost-phone recovery from a second cookie jar.
+
+## Browser and operator checks
+
+On December 20 the browser smoke run used Chromium and the default loopback servers. A separate test wallet origin retained non-extractable WebCrypto credentials. Both sites asked for a new approval after a simulated payment. Reloading a pending checkout preserved the flow. Another browser profile declined once, retried successfully using the same wallet, and stopped receiving content after the wallet closed that specific session. The test uses real signatures and synthetic payment observations.
+
+With Playwright for Python and its Chromium build installed, start the sandbox and run `python packages/test-wallet/smoke.py` from a second terminal. This creates two fictional orders and uses ephemeral browser profiles. It does not operate an Android phone. The merchant check also exercised ZIP delivery, audio playback and the full Folio article. A QR clipped at phone width was corrected and checked again at 390 px.
+
+The testnet scanner separately queried the test chain and allocated distinct test receivers for each publisher. Synchronizing blocks is different from observing an incoming payment. The Rust unit cases use library-generated notes. The standalone web download excludes the scanner and its additional tests.
+
+For the later physical trials, see [two merchant receipts, Android approval and a refusal](device-trial.md). These checks ran separately from the fixtures above.

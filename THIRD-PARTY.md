@@ -8,8 +8,18 @@ This is an independent source fork of [Horizontal Systems Unstoppable Wallet for
 
 The Horizontal Systems fork of the Zodl Android SDK at `c611f907007804cfc772972994bf398e64ab3fa9` declares AGPL-3.0-only. See the included [SDK license and notices](android/notices/zodl-android-wallet-sdk/) and the pinned Android dependency catalog. Audit transitive notices, corresponding source obligations, branding and signing before distribution. A private development build does not confer a license to use other parties' brands.
 
+## Check the Android source against upstream
+
+Download the [pinned upstream archive](https://codeload.github.com/horizontalsystems/unstoppable-wallet-android/tar.gz/90e096fce21d539ee3d87d2e041afb3b9957df81) outside this repository. From the full checkout, use Python 3.10 or newer with Git on PATH.
+
+```sh
+python tools/compare-upstream.py /path/to/upstream.tar.gz
+```
+
+The check verifies the archive SHA-256 and lists changed and added Android files. It compares the working-tree bytes of tracked files. Use a clean checkout with line-ending conversion disabled to reproduce byte identities. A changed upstream archive stops the check for review. Commit 85d5196 records the initial reduced fork.
+
 ## Other dependencies
 
 Node.js provides HTTP, SQLite and cryptographic primitives. The web workspace uses qrcode for local QR rendering, esbuild for bundling it, and fflate for the downloadable source project. Versions are locked in package-lock.json. [Rust dependencies](observer/Cargo.lock) include the Zcash and Orchard libraries, tonic and their dependencies. The observer relies on the public testnet service hosted at testnet.zec.rocks. That service does not receive customer order keys.
 
-[DM Sans](site/assets/dm-sans-LICENSE.txt), [Fraunces](site/assets/fraunces-LICENSE.txt) and [Manrope](site/assets/manrope-LICENSE.txt) are bundled with their SIL Open Font License notices. The illustrative scenes, ticket art, merchant icons, fiction and synthesized audio were created for the demos. The review project includes both short examples and separately mastered merchant files.
+[DM Sans](site/assets/dm-sans-LICENSE.txt), [Fraunces](merchants/folio/public/fraunces-LICENSE.txt) and [Manrope](site/assets/manrope-LICENSE.txt) are bundled with their SIL Open Font License notices. The illustrative scenes, ticket art, merchant icons, fiction and synthesized audio were created for the demos. The developer website uses compact code examples. The distinct media assets belong to the separate end-to-end merchant fixtures.

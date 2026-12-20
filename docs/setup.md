@@ -19,7 +19,13 @@ Open [the developer site](http://127.0.0.3:4210/). These addresses intentionally
 | [localhost:4232](http://localhost:4232/) | Folio, a 30-day pass |
 | [127.0.0.2:4213](http://127.0.0.2:4213/) | Separate browser test wallet, sandbox only |
 
-## First purchase and return
+## Two policies without leaving the site
+
+[SDK examples](http://127.0.0.3:4210/#examples) runs a permanent license and timed access in the same page. Each run creates a new local HTTP issuer, signs with a disposable test holder and simulates an observed payment. The clock advances 22 days. The separate, real testnet evidence is in [the device trial](device-trial.md).
+
+Run the same examples from the project root with `node lab/fieldwork.mjs`, `node lab/folio.mjs` or `node lab/folio.mjs decline`.
+
+## Separate merchant hosts for end-to-end verification
 
 1. Open Fieldwork and choose Buy. Open the test wallet. Compare both codes and the exact origin. Save the purchase.
 2. On the store tab choose Simulate payment. Open the fresh request in the wallet and approve browser access. Download the audio pack.
