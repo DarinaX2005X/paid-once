@@ -1,0 +1,215 @@
+@font-face {
+  font-family: DM;
+  src: url(assets/dm-sans.woff2);
+  font-weight: 100 1000;
+  font-display: swap;
+}
+@font-face {
+  font-family: Manrope;
+  src: url(assets/manrope.woff2);
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url(assets/fraunces.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --paper: #eeedf6;
+  --ink: #191828;
+  --muted: #5d5a71;
+  --action: #513bee;
+  --sheet: #151515;
+  --amber: #ffb700;
+  --page: #fffcf5;
+  --art: url(assets/fieldwork.webp);
+  --accent: #151d36;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    16px/1.45 DM,
+    Arial,
+    sans-serif;
+  font-synthesis: none;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+svg {
+  flex: none;
+  vertical-align: middle;
+}
+button,
+a,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+a {
+  touch-action: manipulation;
+  cursor: pointer;
+}
+button {
+  border: none;
+  padding: 0;
+  background: none;
+}
+a {
+  text-underline-offset: 4px;
+}
+button,
+.action,
+.file {
+  transition:
+    background 0.16s,
+    color 0.16s,
+    transform 0.16s,
+    box-shadow 0.16s;
+}
+button:active,
+.action:active {
+  transform: scale(0.97);
+}
+:focus-visible {
+  outline: 3px solid #6655ff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}
+.folio {
+  --art: url(assets/folio.webp);
+  --accent: #09383d;
+}
+.fieldwork {
+  --art: url(assets/fieldwork.webp);
+}
+button,
+.action,
+.file,
+.tabs a,
+.brand {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 650;
+}
+.action {
+  min-height: 50px;
+  padding: 0 22px;
+  border-radius: 12px;
+  color: white;
+  background: var(--action);
+  font-size: 16px;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.action:hover {
+  background: #3925c5;
+  box-shadow: 0 3px 10px #32258b40;
+}
+.ticket {
+  background: var(--page);
+  color: var(--ink);
+  padding: 19px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-radius: 16px;
+  mask:
+    radial-gradient(circle 8px at 0 50%, transparent 97%, black) left/51% 100% no-repeat,
+    radial-gradient(circle 8px at 100% 50%, transparent 97%, black) right/51% 100% no-repeat;
+}
+.terms strong,
+.terms span,
+.stub span,
+.stub strong {
+  display: block;
+}
+.terms strong {
+  font-size: 19px;
+  letter-spacing: -0.045em;
+  line-height: 1.3;
+}
+.terms strong svg {
+  color: #176043;
+}
+.terms span {
+  font-size: 14px;
+  color: #565463;
+  margin-top: 3px;
+}
+.codeTag {
+  font-size: 28px;
+  letter-spacing: 0.055em;
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+  color: #4030c5;
+  background: #eae6ff;
+  border-radius: 10px;
+  padding: 5px 20px;
+  white-space: nowrap;
+}
+.receipt {
+  border-radius: 17px;
+  overflow: hidden;
+  width: 100%;
+  background: var(--page);
+  color: #171820;
+  text-align: left;
+  mask:
+    radial-gradient(circle 8px at left calc(100% - 49px), transparent 97%, black) left/51% 100%
+      no-repeat,
+    radial-gradient(circle 8px at right calc(100% - 49px), transparent 97%, black) right/51% 100%
+      no-repeat;
+}
+.stub-art {
+  height: 102px;
+  background: var(--art) 80% 53% / cover;
+}
+.stub {
+  padding: 13px 17px 16px;
+}
+.stub strong {
+  font-size: 18px;
+  letter-spacing: -0.04em;
+}
+.stub span {
+  font-size: 14px;
+  color: #57545f;
+}
+.perforation {
+  margin: 0 15px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, #b8b4b0 0px 5px, transparent 5px 10px);
+}
+.stub-foot {
+  font-size: 14px;
+  font-weight: 700;
+  height: 49px;
+  padding: 0 17px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

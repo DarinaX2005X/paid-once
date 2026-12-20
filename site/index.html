@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paid Once · Restore Zcash purchases</title>
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="stylesheet" href="kit.css" />
+    <link rel="stylesheet" href="review.css" />
+    <link rel="stylesheet" href="site.css" />
+    <script type="module" src="main.mjs"></script>
+  </head>
+  <body>
+    <header class="shell mast">
+      <a href="#home" class="brand"
+        ><img src="assets/mark.svg" width="36" height="36" alt="" />Paid Once</a
+      >
+      <nav class="destinations" aria-label="Main">
+        <a href="#home">Overview</a><a href="#quickstart">Docs</a><a href="#trial">Try SDK</a
+        ><a href="#playground">Playground</a><a href="#kit">Design kit</a>
+      </nav>
+      <a href="#wallet" class="wallet-entry">Unstoppable Wallet</a>
+      <button aria-expanded="false" aria-label="Menu" aria-controls="links" class="mobile-nav">
+        <svg
+          viewBox="0 0 24 24"
+          width="25"
+          height="25"
+          stroke="currentColor"
+          stroke-width="2"
+          fill="none"
+        >
+          <path d="M3 7h18M3 16h18" />
+        </svg>
+      </button>
+    </header>
+    <main id="main" class="shell"></main>
+    <dialog aria-labelledby="dialog-title"></dialog>
+    <p class="sr" aria-live="polite" id="say"></p>
+    <noscript>The developer site requires JavaScript.</noscript>
+  </body>
+</html>
