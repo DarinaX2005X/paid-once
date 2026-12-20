@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="PaidOnce_Entry" translatable="false">Purchases</string>
+    <string name="PaidOnce_Hint" translatable="false">Save and restore access</string>
+    <string name="PaidOnce_Profile" translatable="false">%1$s - Testnet</string>
+    <string name="PaidOnce_AccountUnavailable" translatable="false">Unlock the original spending wallet to review this request</string>
+    <string name="PaidOnce_Title" translatable="false">Paid Once</string>
+    <string name="PaidOnce_Subtitle" translatable="false">Unstoppable testnet wallet</string>
+    <string name="PaidOnce_Notice" translatable="false">Save purchases and restore them on another browser. Create a new test wallet on this phone.</string>
+    <string name="PaidOnce_Create" translatable="false">Create test wallet</string>
+    <string name="PaidOnce_Disclaimer" translatable="false">Testnet only. Never enter an existing recovery phrase. Removing this app loses saved purchases.</string>
+</resources>

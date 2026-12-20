@@ -1,0 +1,202 @@
+package io.horizontalsystems.walletkit.modules.paidonce
+
+import android.app.KeyguardManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.fragment.app.FragmentActivity
+import io.horizontalsystems.walletkit.BuildConfig
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.modules.balance.openPaidOncePayment
+import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+internal enum class PurchaseScreen(val title: Int) {
+    Library(R.string.po_library),
+    Paste(R.string.po_paste),
+    Review(R.string.po_restore),
+    Detail(R.string.po_details),
+    Result(R.string.po_library),
+    Payment(R.string.po_pay),
+    End(R.string.po_end),
+}
+
+// This instance lives only while the page is composed. In particular, neither a scanned
+// request nor an in-flight authentication is serialized into the navigation back stack.
+internal class PurchasesUiState(
+    private val walletId: String,
+    private val activity: FragmentActivity,
+    private val scope: CoroutineScope,
+    private val navigation: HSNavigation,
+) {
+    private val client = PaidOnceClient(activity.applicationContext, walletId)
+    private var entered = false
+    var screen by mutableStateOf(PurchaseScreen.Library)
+    var input by mutableStateOf(TextFieldValue())
+    var items by mutableStateOf<List<PurchaseRecord>>(emptyList())
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var error by mutableStateOf<Int?>(null)
+        private set
+    var request by mutableStateOf<PurchaseRequest?>(null)
+        private set
+    var selected by mutableStateOf<PurchaseRecord?>(null)
+    var result by mutableStateOf(R.string.po_approved)
+        private set
+    val secured = activity.getSystemService(KeyguardManager::class.java).isDeviceSecure
+    val header: Int
+        get() = if (request?.purpose == "enroll") R.string.po_save else screen.title
+
+    fun enter(initialScan: String?) {
+        if (entered) return
+        entered = true
+        if (initialScan == null) library() else inspect(initialScan)
+    }
+
+    fun library() = work {
+        screen = PurchaseScreen.Library
+        selected = null
+        request = null
+        input = TextFieldValue()
+        items = client.library()
+    }
+
+    fun inspect(value: String) = work {
+        val incoming = client.inspect(value.trim())
+        checkWallet()
+        selected = incoming.matches.singleOrNull()
+        input = TextFieldValue()
+        screen = PurchaseScreen.Review
+        request = incoming
+    }
+
+    fun expire(expected: PurchaseRequest) {
+        if (!busy && request === expected) {
+            request = null
+            selected = null
+            screen = PurchaseScreen.Library
+            error = R.string.po_timeout
+        }
+    }
+
+    fun go(target: PurchaseScreen) {
+        error = null
+        screen = target
+    }
+
+    fun back() {
+        if (busy) return
+        error = null
+        when (screen) {
+            PurchaseScreen.Library -> navigation.removeLastOrNull()
+            PurchaseScreen.Payment, PurchaseScreen.End -> screen = PurchaseScreen.Detail
+            PurchaseScreen.Review -> decline()
+            else -> library()
+        }
+    }
+
+    fun decline() = work {
+        val incoming = request ?: return@work
+        // Refusal is final on this phone even if the seller is unreachable.
+        val message = try {
+            client.decline(incoming)
+            R.string.po_declined
+        } catch (_: PaidOnceException) {
+            R.string.po_declined_local
+        }
+        selected = null
+        finish(message)
+    }
+
+    fun approve() = work {
+        val incoming = request ?: return@work
+        val orderId = selected?.orderId
+        if (incoming.purpose == "restore" && orderId == null) return@work
+        authenticate(incoming.network)
+        ensurePurchase(incoming.expiresAt > System.currentTimeMillis(), "request_expired")
+        selected = client.approve(incoming, orderId)
+        finish(if (incoming.purpose == "enroll") R.string.po_saved else R.string.po_approved)
+    }
+
+    fun refresh() = work {
+        val record = selected ?: return@work
+        authenticate(record.network)
+        selected = client.refresh(record)
+        finish(R.string.po_updated)
+    }
+
+    fun end() = work {
+        val record = selected ?: return@work
+        authenticate(record.network)
+        selected = client.endSession(record)
+        finish(R.string.po_ended)
+    }
+
+    fun payment() = work {
+        val record = selected ?: return@work
+        ensurePurchase(record.network == "testnet" && record.status == "pending", "invalid_invoice")
+        authenticate(record.network)
+        val verified = client.preparePayment(record)
+        checkWallet()
+        ensurePurchase(verified.sameOrder(record) && verified.status == "pending", "invalid_invoice")
+        ensurePurchase((verified.invoiceExpiresAt ?: 0L) > System.currentTimeMillis(), "invalid_invoice")
+        val address = verified.receiver ?: throw PaidOnceException("invalid_invoice")
+        val amount = verified.amountZat.toLongOrNull() ?: throw PaidOnceException("invalid_invoice")
+        ensurePurchase(openPaidOncePayment(navigation, walletId, address, amount), "no_send")
+        screen = PurchaseScreen.Detail
+    }
+
+    private fun finish(message: Int) {
+        checkWallet()
+        result = message
+        request = null
+        screen = PurchaseScreen.Result
+    }
+
+    private suspend fun authenticate(network: String) {
+        if (secured) {
+            verifyPurchaseOwner(activity)
+        } else {
+            ensurePurchase(network == "sandbox" && BuildConfig.DEBUG, "authentication_required")
+        }
+        checkWallet()
+    }
+
+    private fun checkWallet() = ensurePurchase(
+        !App.pinComponent.isLocked && App.accountManager.activeAccount?.id == walletId,
+        "wrong_wallet"
+    )
+
+    private fun work(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                checkWallet()
+                action()
+            } catch (canceled: CancellationException) {
+                throw canceled
+            } catch (failure: PaidOnceException) {
+                error = purchaseMessage(failure.code)
+            } catch (_: IOException) {
+                error = R.string.po_unavailable
+            } catch (_: IllegalStateException) {
+                error = R.string.po_failed
+            } finally {
+                busy = false
+                if ((request?.expiresAt ?: Long.MAX_VALUE) <= System.currentTimeMillis()) {
+                    request?.let(::expire)
+                }
+            }
+        }
+    }
+}
+
+

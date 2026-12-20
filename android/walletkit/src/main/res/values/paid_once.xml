@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- English copy for the isolated Paid Once review build. -->
+    <string name="po_library" translatable="false">Purchases</string>
+    <string name="po_details" translatable="false">Purchase details</string>
+    <string name="po_empty" translatable="false">Save your first purchase</string>
+    <string name="po_empty_body" translatable="false">At a participating checkout, scan the request to save a purchase key in this wallet. You can approve access later on a new browser.</string>
+    <string name="po_local" translatable="false">Saved on this phone. Keep this wallet. A recovery phrase alone cannot replace these purchase keys.</string>
+    <string name="po_scan" translatable="false">Scan request</string>
+    <string name="po_paste" translatable="false">Enter request</string>
+    <string name="po_paste_body" translatable="false">Paste a request from the checkout or restore page you opened. Never enter a seed or private key.</string>
+    <string name="po_link" translatable="false">Purchase request</string>
+    <string name="po_open" translatable="false">Review request</string>
+    <string name="po_save" translatable="false">Save purchase</string>
+    <string name="po_save_intro" translatable="false">This seller receives a public key for this order. The private key stays on this phone. Payment is a separate step.</string>
+    <string name="po_restore" translatable="false">Restore access</string>
+    <string name="po_match" translatable="false">Check that this domain and code match your own browser. Decline a request you did not start.</string>
+    <string name="po_proof" translatable="false">This seller receives proof for one purchase only. No ZEC will be sent.</string>
+    <string name="po_many" translatable="false">Choose one matching purchase</string>
+    <string name="po_missing" translatable="false">No matching purchase key in this wallet. Use the original wallet on the phone where you saved it.</string>
+    <string name="po_access" translatable="false">Access</string>
+    <string name="po_status" translatable="false">Last known status</string>
+    <string name="po_order" translatable="false">Order</string>
+    <string name="po_network" translatable="false">Network</string>
+    <string name="po_amount" translatable="false">Price</string>
+    <string name="po_date" translatable="false">Access until</string>
+    <string name="po_deadline" translatable="false">Request expires</string>
+    <string name="po_decline" translatable="false">Decline</string>
+    <string name="po_approve" translatable="false">Approve</string>
+    <string name="po_saved" translatable="false">Purchase saved</string>
+    <string name="po_saved_body" translatable="false">The seller still needs to confirm payment. Check the original order before sending anything.</string>
+    <string name="po_approved" translatable="false">Request approved</string>
+    <string name="po_approved_body" translatable="false">Return to the browser that started the request. If it lost connection, reconnect there. No payment was sent.</string>
+    <string name="po_declined" translatable="false">Request declined</string>
+    <string name="po_declined_local" translatable="false">Declined on this phone</string>
+    <string name="po_declined_offline" translatable="false">The seller did not confirm your refusal. Cancel the request in your browser or let it expire. This wallet sent no approval.</string>
+    <string name="po_declined_body" translatable="false">No access was granted. Your purchases are unchanged.</string>
+    <string name="po_refresh" translatable="false">Check with seller</string>
+    <string name="po_refresh_body" translatable="false">Checking sends proof for this purchase to the seller and updates its status.</string>
+    <string name="po_updated" translatable="false">Status updated</string>
+    <string name="po_pay" translatable="false">Review payment</string>
+    <string name="po_pay_body" translatable="false">This opens the wallet’s separate Send screen for the verified invoice. Check the recipient, amount and network fee before confirming. If you have already paid, check with the seller first.</string>
+    <string name="po_paid_warning" translatable="false">Payment confirmation may take time. Check the existing order before attempting another transfer.</string>
+    <string name="po_sending" translatable="false">Open Send</string>
+    <string name="po_end" translatable="false">End session</string>
+    <string name="po_end_body" translatable="false">Ask this seller to close the browser session. This keeps your purchase and cannot recall downloaded files.</string>
+    <string name="po_ended" translatable="false">Browser signed out</string>
+    <string name="po_cancel" translatable="false">Cancel</string>
+    <string name="po_return" translatable="false">View purchases</string>
+    <string name="po_failed" translatable="false">Could not finish</string>
+    <string name="po_auth" translatable="false">Confirm in Unstoppable</string>
+    <string name="po_verify" translatable="false">Verify your identity for this purchase.</string>
+    <string name="po_auth_cancel" translatable="false">Verification canceled. No action was taken.</string>
+    <string name="po_auth_required" translatable="false">Unlock this phone with its screen lock to continue.</string>
+    <string name="po_wrong_wallet" translatable="false">Unlock the wallet where you started this request.</string>
+    <string name="po_unknown" translatable="false">Unknown seller. This wallet cannot verify that site.</string>
+    <string name="po_invalid" translatable="false">Invalid request. Scan a new request on the original site.</string>
+    <string name="po_timeout" translatable="false">Request expired. Start again in the browser to get a fresh code.</string>
+    <string name="po_unavailable" translatable="false">Could not confirm the result. Reconnect to the seller and check the original browser before retrying.</string>
+    <string name="po_conflict" translatable="false">This request was already used or changed. Check the original browser and start a fresh request if needed.</string>
+    <string name="po_invoice" translatable="false">The invoice is no longer valid. No payment was sent from this screen.</string>
+    <string name="po_no_send" translatable="false">Cannot open Send for this invoice and wallet. No payment was made.</string>
+    <string name="po_storage" translatable="false">Could not open the purchase data on this phone. Keep the original wallet installed.</string>
+    <string name="po_refund" translatable="false">Refunded</string>
+    <string name="po_revoked" translatable="false">Access revoked</string>
+    <string name="po_expired" translatable="false">Access expired</string>
+    <string name="po_suspended" translatable="false">Access suspended</string>
+    <string name="po_pending" translatable="false">Payment pending</string>
+    <string name="po_active" translatable="false">Active</string>
+    <string name="po_denied" translatable="false">Access unavailable</string>
+    <string name="po_binding" translatable="false">Waiting for seller</string>
+    <string name="po_sandbox" translatable="false">Sandbox · Simulated payment</string>
+    <string name="po_sandbox_body" translatable="false">Use Simulate payment in the original browser, then scan its new access request. No funds will move.</string>
+    <string name="po_unlocked" translatable="false">Sandbox only · This phone has no screen lock. Your tap will confirm this test request without device authentication.</string>
+    <string name="po_days" translatable="false">%1$d days · No renewal</string>
+    <string name="po_permanent" translatable="false">Permanent</string>
+    <string name="po_session_cap" translatable="false">Session limit</string>
+    <string name="po_testnet" translatable="false">Zcash testnet · Test funds only</string>
+    <string name="po_sandbox_amount" translatable="false">%1$s ZEC · Simulated</string>
+    <string name="po_testnet_amount" translatable="false">%1$s TAZ</string>
+    <string name="po_selected" translatable="false">Selected</string>
+    <string name="po_check_enroll" translatable="false">Check with the seller to recover the pending invoice. If the seller has no record, scan the original checkout again.</string>
+    <string name="po_session_cap_info" translatable="false">This is the latest expected end time. The seller checks the session on each use.</string>
+</resources>
