@@ -1,0 +1,19 @@
+{
+  "name": "paid-once",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Merchant-operated purchase recovery for accountless Zcash checkouts",
+  "type": "module",
+  "engines": { "node": ">=22.15.0" },
+  "workspaces": ["packages/issuer","packages/browser","packages/test-wallet"],
+  "scripts": {
+    "start": "node tools/server.mjs",
+    "test": "node tools/check.mjs",
+    "pack:examples": "node tools/archive.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "qrcode": "1.5.4"
+  }
+}
