@@ -29,7 +29,7 @@ export const icon = (name, size = 19) =>
 export const btn = (act, text, ico = '', style = 'action', attrs = '') =>
   `<button data-do="${act}" class="${style}" ${attrs}>${ico ? icon(ico) : ''}${text}</button>`
 export const codeTag = (code) => `<strong class="codeTag">${code}</strong>`
-export const providers = { fieldwork: 'Fieldwork', folio: 'Folio' }
+export const providers = { fieldwork: 'Permanent', folio: '30 days' }
 export const labels = {
   ready: 'Returning buyer',
   purchase: 'First purchase',
@@ -118,9 +118,9 @@ export const issues = {
 export function strip(s) {
   const f = s.service === 'fieldwork',
     review = ['review', 'enroll'].includes(s.phase)
-  const item = f ? 'Sound collection' : 'Reading pass'
+  const item = f ? 'Permanent license' : '30-day access'
   let name = item,
-    detail = f ? '3 stereo WAVs' : '30 days of reading',
+    detail = f ? 'No expiry' : 'Fixed term',
     action = btn('start', 'Restore purchase', 'restore')
   if (review) {
     name = 'Check your wallet'
@@ -128,10 +128,8 @@ export function strip(s) {
     action = codeTag(s.matchCode)
   } else if (s.access) {
     name = `${icon('check')} Access ${s.phase === 'purchased' ? 'open' : 'restored'}`
-    detail = f ? 'Permanent download' : `${s.daysLeft} days left · Ends Dec 28`
-    action = f
-      ? `<a class="action" download href="audio/${s.access.resource}">${icon('download')} Download ZIP</a>`
-      : btn('read', 'Read article', 'book')
+    detail = f ? 'License active' : `${s.daysLeft} days left · Ends Dec 28`
+    action = btn('freshBrowser', 'New browser', 'window')
   } else if (issues[s.phase]) {
     const [, , msg, cta, task] = issues[s.phase]
     name = msg
@@ -157,5 +155,5 @@ export function strip(s) {
 }
 export function receipt(s) {
   let f = s.service === 'fieldwork'
-  return `<div class="receipt"><div class="stub-art ${s.service}"></div><div class="stub"><strong>${s.title}</strong><span>${s.origin.slice(8)}</span></div><div class="perforation"></div><div class="stub-foot">${icon(s.access ? 'check' : f ? 'music' : 'book', 17)}${s.access ? 'Browser approved' : s.scenario === 'refund' ? 'Refunded · No access' : s.scenario === 'revoked' ? 'Revoked · No access' : f ? 'Permanent access' : s.daysLeft ? s.daysLeft + ' days left' : 'Pass ended'}</div></div>`
+  return `<div class="receipt"><div class="stub"><strong>${s.title}</strong><span>${s.origin.slice(8)}</span></div><div class="perforation"></div><div class="stub-foot">${icon(s.access ? 'check' : f ? 'shield' : 'restore', 17)}${s.access ? 'Browser approved' : s.scenario === 'refund' ? 'Refunded · No access' : s.scenario === 'revoked' ? 'Revoked · No access' : f ? 'Permanent access' : s.daysLeft ? s.daysLeft + ' days left' : 'Pass ended'}</div></div>`
 }

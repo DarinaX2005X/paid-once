@@ -1,7 +1,8 @@
 import { icon } from './kit.mjs'
 const docs = {
   quickstart: 'Quickstart',
-  integration: 'Examples',
+  integration: 'Merchant code',
+  kit: 'Components',
   api: 'API reference',
   errors: 'Errors & retries',
   boundaries: 'Architecture',
@@ -13,8 +14,7 @@ const titles = {
   home: 'Restore Zcash purchases',
   wallet: 'Unstoppable Wallet',
   trial: 'Try the SDK',
-  playground: 'Playground',
-  kit: 'Design kit',
+  playground: 'Example integrations',
   ...docs,
 }
 const nav = document.querySelector('.mast')
@@ -39,12 +39,10 @@ document.addEventListener('keydown', (e) => {
 export const routeId = () =>
   Object.hasOwn(titles, location.hash.slice(1)) ? location.hash.slice(1) : 'home'
 const docNav = (route) =>
-  `<div class="doc-grid"><nav class="doc-index" aria-label="Developer documentation">${Object.entries(
-    docs,
-  )
+  `<div class="doc-grid"><nav class="doc-index" aria-label="Developer documentation">${Object.entries(docs)
     .map(
       ([id, name], i) =>
-        `<a href="#${id}" ${id === route ? 'aria-current="page"' : ''}>${icon(['play', 'window', 'code', 'restore', 'shield', 'wallet', 'play', 'tune'][i], 17)}${name}</a>`,
+        `<a href="#${id}" ${id === route ? 'aria-current="page"' : ''}>${icon(['play', 'window', 'tune', 'code', 'restore', 'shield', 'wallet', 'play', 'tune'][i], 17)}${name}</a>`,
     )
     .join('')}</nav><article class="doc-content"></article></div>`
 // Keep authored offers and the simulated phone in this tab only.
@@ -75,7 +73,7 @@ export async function site(main, route, legacy) {
     main.innerHTML = docNav(route)
     dest = main.querySelector('.doc-content')
   } else main.replaceChildren()
-  if (['playground', 'kit', 'integration'].includes(route)) {
+  if (['kit', 'integration'].includes(route)) {
     dest.innerHTML = legacy()
     return
   }

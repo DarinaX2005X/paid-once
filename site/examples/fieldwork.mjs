@@ -1,8 +1,8 @@
-// Fieldwork serves one file whenever a valid session requests the pack.
+// Offline model for the permanent license policy.
 export const fieldwork = Object.freeze({
-  origin: 'https://fieldwork.example',
-  sku: 'alpine-echoes',
-  title: 'Alpine Echoes',
+  origin: 'https://permanent-license.example',
+  sku: 'permanent-license',
+  title: 'Permanent license',
   expiresAt: () => null,
-  fulfill: () => ({ kind: 'download', resource: 'alpine-echoes.zip' })
+  fulfill: () => ({ kind: 'access', resource: 'permanent-license' })
 })

@@ -153,7 +153,7 @@ export function mountTrial(root) {
         <pre tabindex="0" aria-label="Runnable JavaScript"><code data-source></code></pre>
       </div>
     </div>
-    <div class="t-links"><a href="#playground">Explore two publishers ${icon('arrow')}</a><a href="#wallet">Try the wallet ${icon('arrow')}</a></div>
+    <div class="t-links"><a href="#playground">Run SDK examples ${icon('arrow')}</a><a href="#wallet">Try the wallet ${icon('arrow')}</a></div>
   </section>`
 
   const $ = (selector) => root.querySelector(selector)

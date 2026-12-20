@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +14,6 @@ function walk(folder) {
 }
 walk('packages')
 walk('tests')
-import { existsSync } from 'node:fs'
 if (existsSync(join(cwd, 'observer/test'))) walk('observer/test')
 if (!specs.length) throw Error('No tests discovered')
 const run = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...specs], {

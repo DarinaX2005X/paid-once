@@ -180,7 +180,7 @@ export function mountSdkDocs(root, route) {
       <p>${
         failure
           ? 'The session lasts up to 15 minutes. Resuming a lost response cannot extend it. A purchase has its own deadline.'
-          : 'See the <a href="#quickstart">setup</a> and <a href="/docs/contract.md">wire contract</a>. The visual playground uses a separate <a href="#model">offline model</a>.'
+          : 'See the <a href="#quickstart">setup</a> and <a href="/docs/contract.md">wire contract</a>. The interactive demo uses a separate <a href="#model">offline model</a>.'
       }</p>
     </div></div>
     <div class="rf-filter"><label><input type="search" aria-label="Search reference" placeholder="${failure ? 'Find an error or symptom' : 'Find a method or option'}"></label>

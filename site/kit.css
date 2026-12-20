@@ -10,12 +10,6 @@
   font-weight: 200 800;
   font-display: swap;
 }
-@font-face {
-  font-family: Fraunces;
-  src: url(assets/fraunces.woff2);
-  font-weight: 100 900;
-  font-display: swap;
-}
 :root {
   --paper: #eeedf6;
   --ink: #191828;
@@ -24,7 +18,7 @@
   --sheet: #151515;
   --amber: #ffb700;
   --page: #fffcf5;
-  --art: url(assets/fieldwork.webp);
+
   --accent: #151d36;
   color: var(--ink);
   background: var(--paper);
@@ -86,17 +80,9 @@ button:active,
   outline-offset: 3px;
   box-shadow: 0 0 0 3px white;
 }
-.folio {
-  --art: url(assets/folio.webp);
-  --accent: #09383d;
-}
-.fieldwork {
-  --art: url(assets/fieldwork.webp);
-}
 button,
 .action,
 .file,
-.tabs a,
 .brand {
   display: inline-flex;
   gap: 9px;
@@ -170,14 +156,8 @@ button,
   color: #171820;
   text-align: left;
   mask:
-    radial-gradient(circle 8px at left calc(100% - 49px), transparent 97%, black) left/51% 100%
-      no-repeat,
-    radial-gradient(circle 8px at right calc(100% - 49px), transparent 97%, black) right/51% 100%
-      no-repeat;
-}
-.stub-art {
-  height: 102px;
-  background: var(--art) 80% 53% / cover;
+    radial-gradient(circle 8px at left calc(100% - 49px), transparent 97%, black) left/51% 100% no-repeat,
+    radial-gradient(circle 8px at right calc(100% - 49px), transparent 97%, black) right/51% 100% no-repeat;
 }
 .stub {
   padding: 13px 17px 16px;

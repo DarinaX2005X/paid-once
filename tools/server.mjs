@@ -7,6 +7,45 @@ import { mkdir } from 'node:fs/promises'
 import { once } from 'node:events'
 import { createIssuer } from '../packages/issuer/index.mjs'
 import { root, headers, reply, json, asset, qrBundle, androidNotes } from './static.mjs'
+import runLicense from '../lab/fieldwork.mjs'
+import runMembership from '../lab/folio.mjs'
+
+// The web lab runs only predefined fixtures. Never run submitted code, URL or payment data.
+async function lab(req, res, origin) {
+  if (
+    req.method !== 'POST' ||
+    req.headers.origin !== origin ||
+    !/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')
+  ) {
+    req.resume()
+    return json(res, 403, { ok: false })
+  }
+  const chunks = []
+  let size = 0
+  for await (const part of req.iterator({ destroyOnReturn: false })) {
+    size += part.length
+    if (size > 512) {
+      req.resume()
+      return json(res, 413, { ok: false })
+    }
+    chunks.push(part)
+  }
+  let body
+  try {
+    body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    return json(res, 400, { ok: false })
+  }
+  if (
+    !body ||
+    Object.keys(body).length !== 2 ||
+    !['approve', 'decline'].includes(body.decision) ||
+    !['fieldwork', 'folio'].includes(body.service)
+  )
+    return json(res, 400, { ok: false })
+  const run = body.service === 'fieldwork' ? runLicense : runMembership
+  return json(res, 200, await run(body.decision))
+}
 
 const bindings = { site: '127.0.0.3', fieldwork: '127.0.0.1', folio: 'localhost', wallet: '127.0.0.2' }
 const portsDefault = { site: 4210, fieldwork: 4211, folio: 4232, wallet: 4213 }
@@ -48,6 +87,7 @@ export async function startServers({
   const listeners = [],
     issuers = {},
     observers = {}
+  let labBusy = false
   let interval,
     closed = false,
     scan
@@ -72,10 +112,21 @@ export async function startServers({
     const issuer = issuers[id]
     headers(res, id === 'wallet' ? [origins.fieldwork, origins.folio] : [])
     if (req.headers.host !== new URL(origins[id]).host) return reply(res, 403, 'Invalid origin')
+    if (id === 'site' && req.url === '/lab/run') {
+      if (labBusy) return json(res, 429, { ok: false })
+      labBusy = true
+      try {
+        return await lab(req, res, origins.site)
+      } finally {
+        labBusy = false
+      }
+    }
     if (issuer && (await issuer.handle(req, res))) return
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 405, 'Method not allowed')
     const file = req.url.split('?')[0].slice(1) || 'index.html'
     if (id === 'site') {
+      if (['lab/fieldwork.mjs', 'lab/folio.mjs', 'lab/run.mjs'].includes(file))
+        return asset(req, res, 'lab', file.slice(4))
       if (file === 'paid-once.zip') return asset(req, res, 'dist', file)
       if (file === 'docs/android.md') return androidNotes(res)
       if (file.startsWith('docs/')) return asset(req, res, 'docs', file.slice(5))

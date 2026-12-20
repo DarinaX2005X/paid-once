@@ -1,6 +1,6 @@
 import { icon } from './kit.mjs'
 import { attachPreview } from './preview.mjs'
-import { shopLinks, widgetHTML, widgetCode, guardCode, offerCode, walkthrough } from './integration.mjs'
+import { widgetHTML, widgetCode, guardCode, offerCode, mountExamples } from './integration.mjs'
 import { source, sources } from './pages.mjs'
 const steps = [
   [
@@ -36,11 +36,11 @@ const benefits = `<div class="po-bottom"><div>${cardText}${link('trial', 'Test y
 function home(root) {
   root.innerHTML = `<div class="po-site">
  <section class="po-hero">
- <div class="po-copy"><h1>Add a <span>restore<br>button</span> to your<br>Zcash checkout</h1>
+ <div class="po-copy"><h1>Add a <span>restore <br>button</span> to your <br>Zcash checkout</h1>
  <p>Restore access in a new browser with the original wallet. No email or account required.</p>
  <div class="po-ctas">${link('quickstart', 'SDK quickstart', 'action')}${link('trial', 'Try the SDK', 'file', 'code')}</div>
  <div class="po-limit">${icon('info', 17)} <span>Only purchases saved at checkout can be restored.</span></div>
- <div class="po-sellers"><strong>Sample services</strong>${shopLinks()}</div>
+
  </div>
  <div class="po-try" aria-label="Interactive software license example"></div>
  </section>
@@ -51,7 +51,7 @@ function home(root) {
  ${[
    [
      'Can I add this to a live checkout today?',
-     'Start with the local SDK and two sandbox services. Payments are simulated. Before live use, review the issuer, wallet, chain observation, backup handling and deployment security. This pilot is for development only.',
+     'Start with the SDK and its two sandbox examples. Payments are simulated. Before live use, review the issuer, wallet, chain observation, backup handling and deployment security. This pilot is for development only.',
    ],
    [
      'What does my service have to run?',
@@ -68,7 +68,7 @@ function home(root) {
  ]
    .map(([q, a]) => `<details><summary>${q}${icon('down', 18)}</summary><p>${a}</p></details>`)
    .join('')}</div>
- <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('boundaries', 'Architecture')}${link('playground', 'Two service examples')}</div></div>`
+ <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('boundaries', 'Architecture')}${link('playground', 'Run examples')}</div></div>`
   function focusStep(i) {
     const [name, , line, point] = steps[i]
     root.querySelectorAll('[data-step]').forEach((b, n) => b.setAttribute('aria-pressed', String(i === n)))
@@ -81,6 +81,7 @@ function home(root) {
 }
 function quickstart(root) {
   sources.commands = 'npm ci\nnpm start'
+  sources.runLab = 'node lab/fieldwork.mjs\nnode lab/folio.mjs\nnode lab/folio.mjs decline'
   sources.offer = offerCode('fieldwork')
   sources.browser = widgetCode('fieldwork')
   sources.html = widgetHTML
@@ -91,29 +92,28 @@ import { randomBytes } from 'node:crypto'
 ${sources.offer}
 
 const issuer = createIssuer({
-  origin: 'http://127.0.0.1:4211',
+  origin: 'https://studio.example',
   dbPath: './orders.sqlite',
   network: 'sandbox',
-  walletOrigin: 'http://127.0.0.2:4213',
   offers: [offer],
   // Sandbox labels only. Never use these for payments.
   reserveReceiver: () => 'sim_' + randomBytes(16).toString('hex')
 })`
   root.innerHTML = `<section class="quick">
  <h1>SDK quickstart</h1>
- <p class="po-lead">Run two merchant sites, save a purchase in the test wallet and restore it after sign-out.</p>
- <div class="quick-links"><a class="action" href="/paid-once.zip" download>${icon('download')} Download web SDK</a>${link('trial', 'Try a local model', 'file', 'code')}</div>
- <p>The web project includes the browser component, Node issuer, test wallet and sample services. The <a href="#android">Android fork</a> has its own build. No registry package or funds are required.</p>
+ <p class="po-lead">Run a purchase and restore on your own machine, then adapt the offer to your service.</p>
+ <div class="quick-links"><a class="action" href="/paid-once.zip" download>${icon('download')} Download web SDK</a>${link('playground', 'Run examples', 'file', 'code')}</div>
+ <p>The web project includes the browser component, Node issuer, test wallet and runnable examples. The <a href="#android">Android fork</a> has its own build. No registry package or funds are required.</p>
  <h2>Start the sandbox</h2>
  <p>Use Node.js 22.15 or newer. Extract the archive and run these commands from its root. Installation needs network access. If the local services are already running, skip this step.</p>
  ${source('commands', 'Terminal')}
  <p>Run <b>npm test</b> in the project root to check the SDK. See <a href="/docs/setup.md">setup</a> and <a href="/docs/testing.md">test coverage</a> for details.</p>
- <h2>Restore a purchase</h2>
- ${shopLinks()}
- ${walkthrough}
- <p>Keep the test wallet in the same browser profile. Clearing its data can remove your keys. These services use separate origins and a synthetic payment observer. The <a href="#playground">visual playground</a> uses its own sample orders.</p>
+ <h2>Check both access rules</h2>
+ <p>Open <a href="#playground">Examples</a> or run the commands below in another terminal. Each example starts an isolated issuer, saves the purchase, simulates confirmation and asks the wallet to approve a new browser 22 days later.</p>
+ ${source('runLab', 'Terminal')}
+ <p>The license stays permanent. The timed offer keeps eight days. Declining leaves the resource locked. These examples use the actual SDK with a test holder and simulated settlement. No funds move.</p>
  <h2>Define a merchant offer</h2>
- <p>Adapt the server and browser excerpts below in your own application. Fieldwork uses one permanent offer. Folio uses a <a href="#integration">30-day term</a>. Each site needs its own origin, database and receiver allocator. Run the following module from the project root and keep the database outside the public directory.</p>
+ <p>Adapt these excerpts to your checkout. Use the exact origin of your service, a dedicated database outside the public directory and a unique receiver per order. The sample origin below is a placeholder.</p>
  ${source('issuer', 'Merchant server · sandbox')}
  <p>The amount is a string in zatoshis. A null duration means permanent access. Restrict <b>observe()</b> to a trusted merchant process. A browser callback or a transaction ID cannot confirm payment.</p>
  <h2>Protect the resource</h2>
@@ -126,7 +126,7 @@ const issuer = createIssuer({
  <p>The widget starts checkout or restoration, displays the code and polls your issuer. Call <b>resume()</b> after mounting. The server decides on every protected read, including after the session expires. The browser and issuer package folders each contain TypeScript declarations and integration notes.</p>
  <h2>Before using testnet</h2>
  <p>Read the <a href="#boundaries">trust boundaries</a>, <a href="/docs/contract.md">wire contract</a> and <a href="/docs/security.md">security notes</a>. A testnet issuer needs a separate database, a compatible wallet, a shielded receiver per order and independent confirmation. The sandbox test wallet cannot authorize testnet payments.</p>
- <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('integration', 'Compare examples')}</div>
+ <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('playground', 'Compare examples')}${link('kit', 'Components')}</div>
  </section>`
 }
 
@@ -146,6 +146,7 @@ function android(root) {
 }
 export function mountDeveloper(root, route) {
   if (route === 'home') return home(root)
+  if (route === 'playground') return mountExamples(root)
   if (route === 'android') return android(root)
   return quickstart(root)
 }

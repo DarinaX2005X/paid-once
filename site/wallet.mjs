@@ -1,6 +1,4 @@
 import { createHolder, createIssuer, REQUEST_MS, SESSION_MS } from './examples/study.mjs'
-import { fieldwork } from './examples/fieldwork.mjs'
-import { folio } from './examples/folio.mjs'
 import { icon } from './kit.mjs'
 
 // Browser model of two devices. The local records and the merchant fixtures only
@@ -16,26 +14,21 @@ const date = (t) =>
   })
 const catalog = [
   ['orbit', 'Orbit CI', 'Pro build plan', 'orbit-ci', 30, 12, 'Pro builds enabled'],
-  ['field', 'Fieldwork', fieldwork.title, 'fieldwork', 0, 22, 'WAV collection available'],
-  ['folio', 'Folio', folio.title, 'folio', 30, 22, 'Reading pass active'],
+  ['field', 'Peak Tools', 'Permanent license', 'peak-tools', 0, 22, 'License active'],
+  ['folio', 'Forma', '30-day access', 'forma', 30, 22, 'Access active'],
   ['kiln', 'Kiln', 'Studio icon license', 'kiln', 0, 28, 'Icon library open', 'revoked'],
   ['wave', 'Wavecamp', 'Festival replay pass', 'wavecamp', 7, 35, 'Replays available', 'ended'],
   ['type', 'Form Type', 'Mono family', 'formtype', 0, 0, 'Font license active', 'new'],
 ]
 function makeItems() {
   return catalog.map(([id, name, title, domain, length, age, opened, status = 'active']) => {
-    const adapter =
-      id === 'field'
-        ? fieldwork
-        : id === 'folio'
-          ? folio
-          : {
-              origin: 'https://' + domain + '.example',
-              title,
-              sku: id + '-license',
-              expiresAt: (t) => (length ? t + length * DAY : null),
-              fulfill: () => ({ kind: 'license', resource: id }),
-            }
+    const adapter = {
+      origin: 'https://' + domain + '.example',
+      title,
+      sku: id + '-license',
+      expiresAt: (t) => (length ? t + length * DAY : null),
+      fulfill: () => ({ kind: 'license', resource: id }),
+    }
     const item = {
       id,
       name,
@@ -92,9 +85,7 @@ const row = (act, mark, title, sub = '', tail = icon('right', 17)) =>
   )
 const table = (...pairs) =>
   '<div class="uw-data">' +
-  pairs
-    .map(([name, value]) => `<div><span>${name}</span><strong>${value}</strong></div>`)
-    .join('') +
+  pairs.map(([name, value]) => `<div><span>${name}</span><strong>${value}</strong></div>`).join('') +
   '</div>'
 const info = (text) => '<p class="uw-note">' + text + '</p>'
 const code = (c) => `<strong class="uw-code">${c}</strong>`
@@ -116,14 +107,8 @@ const cause = {
   declined: ['Request declined', 'No access was shared. You can start again on the laptop.'],
   expired: ['Request expired', 'Start again for a fresh code. No purchase was changed.'],
   ended: ['Pass expired', 'The original pass ended. Restoring cannot extend the term.'],
-  revoked: [
-    'Access revoked',
-    'The seller disabled this license. Contact them if this was unexpected.',
-  ],
-  offline: [
-    'Seller offline',
-    'No request reached the wallet. Reconnect to the seller to try again.',
-  ],
+  revoked: ['Access revoked', 'The seller disabled this license. Contact them if this was unexpected.'],
+  offline: ['Seller offline', 'No request reached the wallet. Reconnect to the seller to try again.'],
   interrupted: [
     'Browser disconnected',
     'Approval received. Reconnect the laptop to finish without another approval.',
@@ -259,8 +244,7 @@ export function mountWallet(root) {
     )
   const members = () =>
     saved().filter(
-      (x) =>
-        section === 'all' || (section === 'active' ? x.status === 'active' : x.status !== 'active'),
+      (x) => section === 'all' || (section === 'active' ? x.status === 'active' : x.status !== 'active'),
     )
   const browserButton = (x) => b('visit:' + x.id, icon('window') + 'Show on laptop', 'main')
   const scanButton = () => b('scan', icon('scan') + 'Open request', 'main')
@@ -306,8 +290,7 @@ export function mountWallet(root) {
             ? scanButton()
             : b(
                 'new',
-                icon('scan') +
-                  (items[5].status === 'new' ? 'Save a new purchase' : 'View Form Type order'),
+                icon('scan') + (items[5].status === 'new' ? 'Save a new purchase' : 'View Form Type order'),
                 'quiet',
               )) +
           info('Only this wallet holds your purchase keys. Sellers check access when you restore.')
@@ -390,10 +373,7 @@ export function mountWallet(root) {
                 stamp(z.id),
                 z.name,
                 date(z.paid),
-                '<span class="uw-term">' +
-                  (paid(z) ? 'Paid' : term(z)) +
-                  '</span>' +
-                  icon('right', 14),
+                '<span class="uw-term">' + (paid(z) ? 'Paid' : term(z)) + '</span>' + icon('right', 14),
               ),
             )
             .join('') +
@@ -465,9 +445,7 @@ export function mountWallet(root) {
           head('Test payment') +
           identity(x) +
           table(['Amount', '0.025 ZEC'], ['Network fee', '0.0001 ZEC'], ['Total', '0.0251 ZEC']) +
-          info(
-            'Simulated shielded transfer to Form Type. No real funds, wallet or network are used.',
-          ) +
+          info('Simulated shielded transfer to Form Type. No real funds, wallet or network are used.') +
           b('send', 'Simulate payment', 'main') +
           b('back', 'Cancel', 'quiet')
         )
@@ -478,11 +456,7 @@ export function mountWallet(root) {
           head('Request details') +
           `<div class="uw-verdict ${success ? 'uw-success' : ''}">${icon(success ? 'check' : x.phase === 'declined' ? 'close' : 'info', 36)}</div><h3 class="uw-center">${title}</h3>` +
           info(msg) +
-          table(
-            ['Seller', x.domain],
-            ['Item', x.title],
-            ...(paid(x) ? [['Purchase', term(x)]] : []),
-          ) +
+          table(['Seller', x.domain], ['Item', x.title], ...(paid(x) ? [['Purchase', term(x)]] : [])) +
           (success
             ? b('manageCurrent', 'Manage browser access', 'main')
             : ['revoked', 'ended'].includes(x.phase)
@@ -571,9 +545,7 @@ export function mountWallet(root) {
           ['lost', 'Disconnect after approval'],
           ['timeout', 'Request timeout'],
         ]
-          .map(
-            ([v, n]) => `<option value="${v}" ${condition === v ? 'selected' : ''}>${n}</option>`,
-          )
+          .map(([v, n]) => `<option value="${v}" ${condition === v ? 'selected' : ''}>${n}</option>`)
           .join('')}
       </select>${icon('down', 15)}</label>`
       }
@@ -809,7 +781,9 @@ export function mountWallet(root) {
       render('.uw-foot button')
     }
   }
-  const resume = () => { if (sync()) render() }
+  const resume = () => {
+    if (sync()) render()
+  }
   root.addEventListener('resume', resume)
   const tick = setInterval(() => {
     if (root.isConnected && root.querySelector('.uw') && sync()) render()

@@ -275,7 +275,7 @@ function reference(root, route) {
   const heading = errors ? 'Model outcomes' : 'Model methods'
   const lead = errors
     ? 'Match a result to the next safe action. Check both <code>ok</code> and <code>code</code>. Some repeat events succeed without changing the purchase.'
-    : 'These functions power the visual playground and offline trials. For an integrated service use the <a href="#api">SDK reference</a>.'
+    : 'These functions power the interactive demo and offline trials. For an integrated service use the <a href="#api">SDK reference</a>.'
   root.innerHTML = `<div class="po-ref">
     <h1>${heading}</h1><p class="rf-lead">${lead}</p>
     <div class="rf-tip">${icon(errors ? 'restore' : 'code',23)}<div>

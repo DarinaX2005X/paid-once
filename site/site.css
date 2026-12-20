@@ -327,101 +327,310 @@
     margin: 4px 0;
   }
 }
-.po-sellers,
-.merchant-links,
-.merchant-link {
-  display: flex;
-  gap: 14px;
-  align-items: center;
+/* The full-width workbench lives in Docs, alongside the SDK explanation. */
+body[data-route='kit'] .doc-grid {
+  grid-template-columns: 100%;
+  gap: 4px;
+  padding-bottom: 0;
+}
+body[data-route='kit'] .doc-index {
+  position: static;
+  flex-direction: row;
   flex-wrap: wrap;
 }
-.po-sellers {
-  margin-top: 22px;
+body[data-route='kit'] .doc-index a {
+  padding-inline: 11px;
   font-size: 14px;
-  color: var(--muted);
 }
-.po-sellers strong {
-  font-weight: 550;
+
+.examples {
+  padding-bottom: 54px;
 }
-.merchant-links {
+.examples .heading p {
+  max-width: 720px;
+}
+.lab-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 2.5vw, 34px);
+  align-items: start;
+}
+.lab-example {
+  background: #fffefa;
+  box-shadow:
+    0 15px 34px -21px #39306950,
+    0 0 0 1px #14113210;
+  border-radius: 22px;
+  padding: clamp(22px, 2vw, 30px);
+}
+.lab-example h2 {
+  display: flex;
+  align-items: center;
   gap: 10px;
+  font-size: clamp(23px, 2.1vw, 30px);
+  font-weight: 680;
+  letter-spacing: -0.05em;
 }
-.merchant-link {
-  font-size: 15px;
-  font-weight: 660;
-  gap: 7px;
-  padding: 9px 14px;
-  text-decoration: none;
-  background: #fffcf5;
-  color: #39269b;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px #d6d0ea;
-  mask: var(--joins);
+.lab-example h2 svg {
+  color: #5141d6;
 }
-.merchant-link:hover {
-  color: #fff;
-  background: #4431c6;
+.lab-example p {
+  font-size: 16px;
+  color: #555169;
+  letter-spacing: -0.015em;
+  margin: 8px 0 16px;
 }
-.merchant-link:focus-visible {
-  mask: none;
-}
-.sandbox-steps {
-  padding-left: 22px;
-  max-width: 68ch;
-  line-height: 1.6;
-}
-.sandbox-steps li {
-  margin: 10px 0;
-  padding-left: 4px;
-}
-.sandbox-steps li::marker {
-  color: var(--action);
-  font-weight: 700;
-}
-.doc-content .merchant-links code {
-  font-size: 14px;
-  word-break: break-all;
-}
-.doc-content .source pre {
+.lab-example pre {
+  margin: 0 0 18px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  border-radius: 14px;
+  background: #201e34;
+  color: #faf9ff;
+  padding: 17px 22px;
+  font:
+    14px/1.48 Consolas,
+    monospace;
 }
-.doc-content .sourceTitle {
-  gap: 8px;
+.lab-example code {
+  font: inherit;
+}
+.lab-example code span {
+  color: #c4b4ff;
+}
+.lab-example code em {
+  font-style: normal;
+  color: #a6ebc0;
+}
+.lab-example code strong {
+  font-weight: 500;
+  color: #ffd681;
+}
+.lab-example form {
+  display: flex;
+  align-items: end;
+  gap: 12px;
   flex-wrap: wrap;
+  justify-content: space-between;
 }
-.doc-content p {
-  overflow-wrap: anywhere;
+.lab-example fieldset {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: 0;
+  margin: 0;
+  border-radius: 12px;
+  gap: 1px;
+  background: #eeecf6;
+  position: relative;
+  margin-top: 22px;
 }
-.trial .heading a {
-  color: var(--action);
-  font-weight: 650;
+.lab-example legend {
+  position: absolute;
+  top: -23px;
+  left: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #524e64;
 }
-@media (max-width: 1060px) {
-  .po-sellers {
-    gap: 7px;
-  }
-  .merchant-link {
-    font-size: 14px;
+.lab-example fieldset label {
+  position: relative;
+  cursor: pointer;
+}
+.lab-example input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.lab-example input:focus-visible + span {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
+.lab-example fieldset span {
+  display: block;
+  padding: 9px 15px;
+  font-size: 15px;
+  font-weight: 610;
+  color: #545065;
+  border-radius: 9px;
+}
+.lab-example fieldset input:checked + span {
+  background: white;
+  color: #4230bf;
+  box-shadow: 0 2px 4px #1f194718;
+}
+.lab-example fieldset input:hover + span {
+  color: #25197a;
+}
+.lab-example .action {
+  min-height: 48px;
+}
+.lab-example .action:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+.lab-example output {
+  display: grid;
+  gap: 3px;
+  margin: 20px 0 12px;
+  background: #f1eff8;
+  color: #453d61;
+  mask: var(--joins);
+  border-radius: 12px;
+  padding: 14px 20px;
+}
+.lab-example output strong {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+}
+.lab-example output span {
+  font-size: 14px;
+}
+.lab-example output[data-state='granted'] {
+  background: #dff6e9;
+  color: #145238;
+}
+.lab-example output[data-state='closed'],
+.lab-example output[data-state='error'] {
+  background: #fceadb;
+  color: #793a17;
+}
+.lab-example summary {
+  font-size: 14px;
+  padding: 5px 0;
+}
+.lab-source pre {
+  max-height: 370px;
+  overflow: auto;
+}
+.lab-notes {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  margin-top: 24px;
+  color: #544f6a;
+}
+.lab-notes p {
+  font-size: 15px;
+  max-width: 790px;
+}
+.lab-notes a {
+  color: #4837bf;
+  font-weight: 620;
+}
+.bench .demoStage {
+  background:
+    radial-gradient(#c5bfdf 0.9px, transparent 1px) 0 0/16px 16px,
+    #e6e2f3;
+  min-height: 195px;
+  align-items: center;
+}
+@media (max-width: 1100px) {
+  .lab-example fieldset span {
     padding: 8px 11px;
+    font-size: 14px;
   }
-  .po-sellers .merchant-link svg:last-child {
+  .lab-example .action {
+    min-height: 45px;
+    font-size: 15px;
+    padding: 0 14px;
+  }
+  .lab-example pre {
+    font-size: 13px;
+    padding: 16px;
+  }
+}
+@media (max-width: 900px) {
+  .lab-grid {
+    grid-template-columns: 1fr;
+    max-width: 650px;
+    margin: auto;
+  }
+  .examples .heading,
+  .lab-notes {
+    max-width: 650px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+@media (max-width: 550px) {
+  .lab-example {
+    padding: 18px;
+    border-radius: 18px;
+  }
+  .lab-example p {
+    font-size: 15px;
+  }
+  .lab-example pre {
+    padding: 14px;
+    font-size: 12px;
+  }
+  .lab-example fieldset span {
+    font-size: 13px;
+    padding: 8px 9px;
+  }
+  .lab-example .action {
+    padding-inline: 10px;
+    gap: 5px;
+    font-size: 14px;
+    min-height: 43px;
+  }
+  .lab-example .action svg {
+    width: 13px;
+  }
+  .lab-example output {
+    padding: 12px 16px;
+  }
+  .lab-example output strong {
+    font-size: 16px;
+  }
+  .lab-example fieldset {
+    min-width: 0;
+  }
+  .lab-example form {
+    gap: 10px;
+  }
+  .lab-example h2 {
+    font-size: 22px;
+  }
+  .lab-example output span {
+    font-size: 13px;
+  }
+}
+@media (max-width: 374px) {
+  .lab-example .action {
+    width: 100%;
+  }
+  .lab-example fieldset {
+    width: 100%;
+  }
+  .lab-example label {
+    flex: 1;
+    text-align: center;
+  }
+}
+/* Keep the workbench navigation on a single row at laptop widths. */
+@media (min-width: 971px) {
+  body[data-route='kit'] .doc-index {
+    justify-content: space-between;
+  }
+  body[data-route='kit'] .doc-index a:not([aria-current]) svg {
     display: none;
   }
+  body[data-route='kit'] .doc-index a {
+    padding-inline: 7px;
+    gap: 6px;
+  }
 }
-@media (max-width: 540px) {
-  .po-sellers {
-    margin-top: 12px;
+@media (min-width: 971px) and (max-width: 1190px) {
+  body[data-route='kit'] .doc-index a svg {
+    display: none;
+  }
+  body[data-route='kit'] .doc-index a {
     font-size: 13px;
-  }
-  .po-sellers .merchant-link {
-    padding: 8px;
-    font-size: 13px;
-  }
-  .po-sellers .merchant-links {
-    gap: 5px;
-  }
-  .po-sellers .merchant-link svg {
-    width: 15px;
   }
 }
