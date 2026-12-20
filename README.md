@@ -1,74 +1,102 @@
-# Paid Once
+<p align="center">
+  <a href="https://paid-once-zec.vercel.app/"><img src="docs/screens/banner.png" width="100%" alt="Paid Once — permanent licenses and time-limited access"></a>
+</p>
 
-**Give your customers a Restore purchases button for Zcash.** A buyer on a fresh laptop approves the purchase in the wallet that saved it at checkout. The merchant checks the existing right and opens only that browser.
+<h1 align="center">Restore Zcash purchases without an account</h1>
 
-Developer Tools & Infrastructure · Unstoppable Open-Source Challenge
+<p align="center">
+  Add a <strong>Restore purchase</strong> button to your checkout.<br>
+  Customers can approve a new browser in their original wallet without paying again.
+</p>
 
-**Verified on Android and Zcash testnet.** Two merchants independently recognized shielded test payments. Fresh browser profiles recovered both purchases through the original phone. A declined request stayed locked. [Device and receipt evidence](docs/device-trial.md) · [Independent integration and clean builds](https://github.com/DarinaX2005X/paid-once/blob/main/verification/README.md)
+<p align="center">
+  <a href="https://paid-once-zec.vercel.app/"><strong>Open live demo</strong></a> ·
+  <a href="https://paid-once-zec.vercel.app/demo.mp4">Watch 90 seconds</a> ·
+  <a href="https://paid-once-zec.vercel.app/#examples">Run SDK examples</a> ·
+  <a href="https://github.com/DarinaX2005X/paid-once/releases/download/v0.2.0-testnet/Paid-Once-Testnet.apk"><strong>Download Android APK</strong></a>
+</p>
 
-## Run the local demo
+[![Paid Once developer site with an interactive license and restore button](docs/screens/home.png)](https://paid-once-zec.vercel.app/)
 
-With Node.js 22.15+ and npm, run from this folder
+**Try it without installing anything.** Open [the wallet simulation](https://paid-once-zec.vercel.app/#wallet). Select **Restore purchase** on the laptop. Compare the site and digits on the phone, approve access, then enter the wallet's finish code on that laptop. Decline a second request to see why the new browser stays locked.
 
-```sh
-npm ci
-npm test
-npm start
-```
-
-Open [Paid Once for developers](http://127.0.0.3:4210/). The default flow works without a phone or funds. Read [storage setup](docs/storage.md) before moving or upgrading a database. Node 22 may warn that SQLite is experimental.
-
-1. In [Examples](http://127.0.0.3:4210/#examples), run the permanent license and 30-day access examples side by side. Both use the actual issuer package, a temporary SQLite ledger and signed test requests. The payment and elapsed time are simulated.
-2. Choose **Decline** and run either example again. The inline lab automates correct final code entry for approvals. The protected route returns HTTP 403. With approval it returns 200. The 30-day grant has eight days left after 22 days.
-3. Open [Try SDK](http://127.0.0.3:4210/#trial) to change the offer and return date. Save **offer.json** next to package.json. Run `npm run merchant -- offer.json` in another terminal. This starts a new local checkout with its own test wallet. No edits to the SDK or existing merchants are needed.
-
-## Recover the right license
-
-Buy the same product twice in that checkout. Each completed order gets a different license. Restart the merchant and open a clean browser. Choose either saved order in the original wallet. The checkout returns that order’s license. The server uses `issuer.resolvePurchase` to select the exact order. A matching product name alone is insufficient. [Walkthrough and automated proof](lab/merchant.md)
-
-The [browser SDK](packages/browser/LICENSE) and [issuer SDK](packages/issuer/LICENSE) are available under MIT. The native fork, dependencies and other materials have separate terms.
-
-**Independent integration check.** A separate AI agent built a map publisher using the downloadable SDK. Two orders of one product restored different individually licensed files, each byte-identical to its original. One was revoked while the other stayed accessible. [Repeat the test](tests/shoal/README.md).
-
-| What to inspect | Where |
-|---|---|
-| Use the integration on another product | [SDK guide](http://127.0.0.3:4210/#quickstart) · [Browser controls](packages/browser/README.md) · [Issuer library](packages/issuer/README.md) |
-| Compare two access policies | [Permanent](lab/fieldwork.mjs) · [Fixed term](lab/folio.mjs) · [Signed HTTP flow](lab/run.mjs) |
-| Verify separate origins and real merchant sessions | [Integration setup](docs/setup.md) · [Server](tools/server.mjs) · [HTTP tests](tests/http.test.mjs) |
-| See the proposed phone experience without installing | [Wallet simulation](http://127.0.0.3:4210/#wallet) |
-| Review the native wallet contribution | [Unstoppable Android fork](android/README-paid-once.md) · [Purchase screens and protocol](android/walletkit/src/main/java/io/horizontalsystems/walletkit/modules/paidonce/) |
-| Review shielded payment observation | [Testnet observer](observer/README.md) · [Matching rules](packages/issuer/payments.mjs) |
+| For a reviewer | For a developer | For an Android tester |
+|---|---|---|
+| [Try both outcomes](https://paid-once-zec.vercel.app/#examples) | [Build your own offer](https://paid-once-zec.vercel.app/#trial) | [Testnet APK and checksum](https://github.com/DarinaX2005X/paid-once/releases/tag/v0.2.0-testnet) |
+| [Physical device evidence](docs/device-trial.md) | [Download the web SDK kit](https://paid-once-zec.vercel.app/paid-once.zip) | [Connect the phone to local merchants](android/README-paid-once.md) |
 
 ## 1. Team
 
-Darina leads the product, integration and testing. AI assistants contributed to research, design, implementation, media generation, testing and documentation. The native client extends [Horizontal Systems’ Unstoppable Wallet](https://github.com/horizontalsystems/unstoppable-wallet-android/tree/90e096fce21d539ee3d87d2e041afb3b9957df81). Its history is preserved as a parent of [the source-history merge](https://github.com/DarinaX2005X/paid-once/commit/af6ce5d38). See [origin and reuse](THIRD-PARTY.md).
+[Darina](https://github.com/DarinaX2005X) led product direction, design, integration and testing. **Developer Tools & Infrastructure** · **Unstoppable Open-Source Challenge**.
+
+The team built the purchase protocol, SDKs, merchant examples, developer site, wallet extension and testnet observer during Build Weekend. The native app extends [Horizontal Systems' Unstoppable Wallet](https://github.com/horizontalsystems/unstoppable-wallet-android/tree/90e096fce21d539ee3d87d2e041afb3b9957df81). Its [upstream history](https://github.com/DarinaX2005X/paid-once/commit/af6ce5d38) is preserved. AI tools assisted with research, implementation, visual and sound assets, testing and documentation. [Credits and licenses](THIRD-PARTY.md).
 
 ## 2. Project description
 
-Merchants choose their own products, terms and delivery. An enrolled Fieldwork order can download its WAV archive again. Folio stores the end of a 30-day reading pass once. Returning after 22 days leaves eight days. A fresh approval cannot extend it. A merchant already using a suitable passkey or emailed receipt may prefer that alternative.
+An accountless checkout can leave a buyer dependent on a single link. If the tab closes, a merchant needs a way to tell the buyer from someone who copied a receipt.
+
+Paid Once lets each merchant remember **one purchase**. The wallet keeps a separate key for it. When the buyer returns, the merchant checks the original terms and opens only the requesting browser. The customer can keep using the order without creating a shared identity across stores.
+
+[![Paid Once inside the Unstoppable wallet simulation, beside a new laptop](docs/screens/native.png)](https://paid-once-zec.vercel.app/#wallet)
+
+The examples demonstrate two different policies. Each store owns its product, price and fulfillment.
+
+| A permanent download | A 30-day reading pass |
+|---|---|
+| Fieldwork lets the buyer download the exact licensed audio pack again. A second order for the same product has its own license. | Folio keeps the original expiry. Returning after 22 days leaves eight days. Reopening a tab cannot renew the pass. |
+| [Permanent example](lab/fieldwork.mjs) | [Timed example](lab/folio.mjs) |
 
 ## 3. Zcash integration
 
-The wallet enrolls a separate application key **before** payment. A merchant uses a unique shielded receiver for the order and independently observes the note. It checks the receiver, network, amount, output identity and confirmation depth. The payment activates an entitlement. The original wallet approves the request. The buyer enters a second, wallet-only code in the initiating browser before it gets a session. Restore never sends ZEC.
+1. **Enroll before payment.** Unstoppable creates an order-specific application key in Android Keystore. The merchant binds its public key to the offer before giving the buyer a shielded destination.
+2. **Observe the payment.** The merchant checks network, receiver, amount, unique output and confirmation depth. A payment redirect or copied transaction ID cannot activate access.
+3. **Restore in a fresh browser.** The owner checks the merchant and comparison digits on both devices. The wallet approves one order. A separate finish code entered in the initiating browser completes the handoff.
+4. **Check current rights.** The issuer rechecks expiration, refunds and revocation before serving the resource. Restoration never sends ZEC.
 
-The [wire contract](docs/contract.md) explains challenge validation. Each issuer runs its own ledger. No site needs the customer's seed, viewing key or list of other purchases. A merchant can link its own repeat visits and observe network metadata. See [security and limits](docs/security.md).
+**What was verified on a physical phone.** The Fieldwork and Folio issuers observed distinct shielded testnet payments of 0.002 and 0.00125 TAZ. Both purchases were restored in fresh browser profiles. A refusal left the browser locked. The updated finish-code flow was tested on Fieldwork. The eight-day example uses a simulated clock. [Device trial and exact limits](docs/device-trial.md).
+
+[Browser SDK](packages/browser/README.md) · [Issuer SDK](packages/issuer/README.md) · [Android changes](android/walletkit/src/main/java/io/horizontalsystems/walletkit/modules/paidonce/) · [Observer](observer/README.md) · [Protocol](docs/contract.md)
 
 ## 4. Installation
 
-For the web path use the commands above. For Android, the full repository includes a separate debug app, JDK 21 build instructions and pinned upstream sources. The independent scanner requires Rust on Linux or WSL. Use only authorized disposable testnet profiles. No mainnet mode.
+**Browser** · The [hosted demo](https://paid-once-zec.vercel.app/) needs no account, device or funds. For the full local sandbox use Node.js 22.15+ with npm.
+
+```sh
+npm ci
+npm start
+```
+
+**Android** · [Download Paid Once Testnet](https://github.com/DarinaX2005X/paid-once/releases/download/v0.2.0-testnet/Paid-Once-Testnet.apk) for an ARM Android 9+ phone with a screen lock. This is a debug-signed test build with its own application ID. Create a disposable test wallet. Never import a personal seed or send real funds. The native demo needs the two local merchants and USB forwarding, even if the hosted simulation is open. [Step-by-step setup](android/README-paid-once.md) · [SHA-256](https://github.com/DarinaX2005X/paid-once/releases/download/v0.2.0-testnet/SHA256SUMS.txt).
 
 ## 5. Running
 
-[Setup and troubleshooting](docs/setup.md) lists exact hosts and storage. The browser SDK communicates with the durable issuer over HTTP on loopback. The separate browser test wallet signs using WebCrypto. Its payment is synthetic. The site’s illustrated wallet and offer editor have separate fixtures. Native and testnet instructions are separate. Starting the project packages the web download. Use `npm run pack:examples` to rebuild it.
+| [Run the SDK lab](https://paid-once-zec.vercel.app/#examples) | [Try your own product](https://paid-once-zec.vercel.app/#trial) |
+|---|---|
+| [![Example runs for permanent and timed access](docs/screens/lab.png)](https://paid-once-zec.vercel.app/#examples) | [![Configure a custom offer and return date](docs/screens/trial.png)](https://paid-once-zec.vercel.app/#trial) |
+
+The Vercel lab runs real issuer code with a disposable in-memory store, test signatures, simulated payments and a controlled clock. The illustrated phone is a separate simulation. Use fictional examples only.
+
+Locally, open [the developer site](http://127.0.0.3:4210/), [Fieldwork](http://127.0.0.1:4211/), [Folio](http://localhost:4232/) and the [browser test wallet](http://127.0.0.2:4213/). These exact hostnames keep their sessions separate. [Full walkthrough and troubleshooting](docs/setup.md).
+
+For another product, export `offer.json` from **Try SDK**, put it beside `package.json` and run `npm run merchant -- offer.json` in another terminal. [Try restoring two orders of the same item](lab/merchant.md).
 
 ## 6. Testing
 
-Run `npm test` for SDK and server coverage. With Playwright installed and the sandbox running, `python packages/test-wallet/smoke.py` exercises a second browser profile. Check the [test record](docs/testing.md) for evidence, expected denials and outstanding limits.
+```sh
+npm test
+npm run pack:examples
+```
+
+With the local sandbox running and Playwright installed, run `python packages/test-wallet/smoke.py`. Expect a protected request to return **403** before authorization and **200** after the final code. Decline, a refund or an expired pass should leave the resource locked.
+
+A separate AI agent integrated the SDK into a map publisher. Two orders restored different original files. Revoking one did not affect the other. [Repeat the test](tests/shoal/README.md) · [Clean builds and checksums](verification/README.md) · [Test notes](docs/testing.md).
 
 ## 7. Project limitations
 
-Only enrolled orders at participating sites are eligible. The Android test build trusts two fixed merchant origins and offers. Custom checkouts use their own local browser test wallet. Losing the original application key can prevent recovery even after restoring wallet funds. A merchant can refuse service. Copied files cannot be recalled. A forwarded QR and approval alone cannot open the browser. An attacker who also convinces the buyer to relay the finish code may still succeed. This is an experimental build using development origins and disposable test assets. It has not been audited for use with money.
+The buyer needs the enrolled phone and a participating merchant. A wallet seed alone cannot restore the application key. A merchant can recognize its own returning orders, observe network metadata, refuse service or close down. It does not need the buyer's seed, viewing key or list of other purchases. A copied file cannot be recalled.
+
+The Android pilot trusts two fixed local merchant origins. Never relay a finish code to another person. This build has not been audited for real funds. [Security boundaries](docs/security.md) · [Encrypted local storage](docs/storage.md).
 
 ## 8. Demo
 
-[Interactive developer demo](http://127.0.0.3:4210/) after starting the local server. No public deployment or submission video is attached to this development revision.
+[Watch the film](https://paid-once-zec.vercel.app/demo.mp4) · [Open Paid Once](https://paid-once-zec.vercel.app/) · [Android walkthrough](https://paid-once-zec.vercel.app/#wallet) · [Testnet build](https://github.com/DarinaX2005X/paid-once/releases/tag/v0.2.0-testnet)

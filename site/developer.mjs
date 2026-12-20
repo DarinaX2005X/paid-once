@@ -68,7 +68,7 @@ function home(root) {
  ]
    .map(([q, a]) => `<details><summary>${q}${icon('down', 18)}</summary><p>${a}</p></details>`)
    .join('')}</div>
- <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('boundaries', 'Architecture')}${link('examples', 'Run examples')}</div></div>`
+ <div class="po-end">${link('api', 'API reference')}${link('android', 'Android testnet APK')}${link('boundaries', 'Architecture')}${link('examples', 'Run examples')}</div></div>`
   function focusStep(i) {
     const [name, , line, point] = steps[i]
     root.querySelectorAll('[data-step]').forEach((b, n) => b.setAttribute('aria-pressed', String(i === n)))
@@ -140,7 +140,9 @@ const issuer = createIssuer({
 function android(root) {
   root.innerHTML = `<section class="quick"><h1>Unstoppable on Android</h1>
   <p class="po-lead">The wallet saves a separate key for each purchase. On a new computer, only the original wallet can approve a return.</p>
-  <div class="quick-links">${link('wallet', 'Explore the simulation', 'action')}<a class="file" href="/docs/android.md">Android build guide ${icon('arrow')}</a></div>
+  <div class="quick-links"><a class="action" href="https://github.com/DarinaX2005X/paid-once/releases/download/v0.2.0-testnet/Paid-Once-Testnet.apk">Download testnet APK ${icon('arrow')}</a>${link('wallet', 'Try in browser', 'file')}</div>
+  <p>For ARM Android 9+ with a screen lock. This is a debug-signed testnet fork. Create a disposable test wallet and never import a personal seed. Native checkout needs the two local merchants and USB forwarding. To try the flow immediately, choose the browser simulation.</p>
+  <p><a href="https://github.com/DarinaX2005X/paid-once/releases/tag/v0.2.0-testnet">Release and checksum</a> · <a href="/docs/android.md">Device setup</a></p>
   <h2>What ran on the phone</h2>
   <p>On December 20, two merchants independently matched shielded testnet payments. A fresh browser opened each purchase after approval on a Samsung phone running Android 14. The timed pass kept its original expiry. Declining another request left the browser locked.</p>
   <p>The updated Android build also scanned a fresh recovery request with the camera. The phone matched the browser code. A refusal kept the protected resource at HTTP 403. A later upgrade required the wallet’s separate eight-digit code even after approval.</p>

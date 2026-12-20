@@ -29,7 +29,7 @@ for (const path of manifest) {
           if (/^(?:https?:|#)/.test(target)) return link
           const base = path === 'docs/android.md' ? 'android/README-paid-once.md' : path
           const absolute = new URL(target, 'https://example.invalid/' + base).pathname.slice(1)
-          if (/^(android|observer)\//.test(absolute) || absolute === 'tools/compare-upstream.py') {
+          if (/^(android|observer|verification)\//.test(absolute) || absolute === 'tools/compare-upstream.py') {
             if (absolute === 'android/README-paid-once.md')
               return path.includes('/') ? '](../docs/android.md)' : '](docs/android.md)'
             const type = absolute.endsWith('/') ? 'tree' : 'blob'

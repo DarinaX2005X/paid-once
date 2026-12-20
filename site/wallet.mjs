@@ -629,7 +629,7 @@ export function mountWallet(root) {
         </div>
       </div>
       <div class="uw-computer">${laptop()}</div>
-      <div class="uw-foot">${b('about', icon('info', 17) + 'Browser simulation · What needs Android?', 'text')}</div>
+      <div class="uw-foot">${b('about', icon('info', 17) + 'Browser simulation', 'text')} <a href="#android" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Android APK</a></div>
       ${notice ? '<div class="uw-about" role="region" aria-label="About this simulation">' + b('about', icon('close'), 'tool', 'Close explanation') + '<h2>Browser simulation</h2><p>These sellers, balances and payments run in a simulation. See the <a href="#android">Android guide</a> for the native fork, build instructions and verification limits.</p><p>Restore needs your original wallet and a participating seller. Losing this phone can mean losing access.</p></div>' : ''}
       <span aria-live="polite" class="sr">${text}</span>
     </section>`
