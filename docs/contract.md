@@ -20,6 +20,8 @@ packages/issuer/index.mjs export createIssuer({dbPath,origin,network,offers:[{sk
 
 ## Observer events
 
+For individual fulfillment use `issuer.resolvePurchase(req, sku)`. It returns null or a merchant-only object with orderId and session. Use the order ID to retrieve a resource privately. Browser-facing session endpoints never return this internal object. A cancellation made with the initiating browser's flow cookie removes a session that just won the exchange race. The wallet's refusal alone cannot close an already issued session.
+
 Only the merchant's own scanner calls issuer.observe. A browser cannot submit receipt data. The reserved shielded destination must resolve to exactly one order and receiver. Require the configured network, assigned payment pool (orchard or ironwood), exact integer amount as a decimal string, lowercase display transaction ID, output index, mined block height and hash, synchronized tip height and synced flag. Persist the first sighting. Confirm at depth three. Any later removed notification referencing the same mined block suspends future access to the affected right until independently reconfirmed. Keep the original expiry. See the typed Observation interface in [the issuer package](../packages/issuer/index.d.ts).
 
 The local sandbox creates a unique synthetic sim_ destination and uses a fixture receipt through its own checkout cookie. The optional browser test holder is deliberately unavailable on testnet. Local loopback aliases isolate cookies across the two merchants, the developer site and the test holder. This is development infrastructure. Avoid sharing these hosts with untrusted local processes.

@@ -20,6 +20,8 @@ The check verifies the archive SHA-256 and lists changed and added Android files
 
 ## Other dependencies
 
+The original first-party browser widget and issuer package each carry an MIT license. See [browser terms](packages/browser/LICENSE) and [issuer terms](packages/issuer/LICENSE). That grant does not change the wallet, observer dependencies, fonts or other third-party terms.
+
 Node.js provides HTTP, SQLite and cryptographic primitives. The web workspace uses qrcode for local QR rendering, esbuild for bundling it, and fflate for the downloadable source project. Versions are locked in package-lock.json. [Rust dependencies](observer/Cargo.lock) include the Zcash and Orchard libraries, tonic and their dependencies. The observer relies on the public testnet service hosted at testnet.zec.rocks. That service does not receive customer order keys.
 
 [DM Sans](site/assets/dm-sans-LICENSE.txt), [Fraunces](merchants/folio/public/fraunces-LICENSE.txt) and [Manrope](site/assets/manrope-LICENSE.txt) are bundled with their SIL Open Font License notices. The illustrative scenes, ticket art, merchant icons, fiction and synthesized audio were created for the demos. The developer website uses compact code examples. The distinct media assets belong to the separate end-to-end merchant fixtures.

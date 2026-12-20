@@ -22,6 +22,12 @@ The owner created a disposable wallet on the phone. A free testnet faucet suppli
 
 These were two actual testnet checkouts. No mainnet funds were used. The timed restore happened on purchase day. The 22-day return and eight-day remainder use a controlled clock in the HTTP tests and inline examples.
 
+## Updated wallet and camera
+
+On December 20 the same device received an in-place update with SHA-256 `ad73c6ab599a83a96f487eccfb85474fb43c339cee99b2c89f0e8aab36e1c532`. Both original test orders remained visible. Balance showed distinct local seller marks and current terms. Hiding the balance removed the recent purchase rows. Revealing it restored them. The Active and Inactive filters and a direct link from Balance to the corresponding purchase were exercised.
+
+For this follow-up, the owner used the phone camera with one-time permission to scan a real Fieldwork restore challenge. A local browser enlarged the widget's QR display for the scan. The native app resolved the intended site, license and comparison code. Declining left the independent browser locked at HTTP 403. This trial made no new payment. The earlier successful grants used request text. The successful send and approval scenarios were not repeated on this visual revision.
+
 ## Verification boundary
 
 The receiver ledger, per-order identifier, signatures, cookies, raw payment data and viewing material remain private. Neither a public transaction identifier nor these notes establish a shielded recipient for a third party. Repeat with your own disposable testnet profiles using [Android](../android/README-paid-once.md) and [the observer](../observer/README.md). The observer relies on a testnet lightwalletd server and does not verify proof of work. Delivery of HTTP bytes does not establish that the buyer retained the file. The pilot did not test loss of a phone, real-money value, production hosting or independent adoption.

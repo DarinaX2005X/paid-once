@@ -20,7 +20,13 @@ Open [Paid Once for developers](http://127.0.0.3:4210/). The default flow works 
 
 1. In [Examples](http://127.0.0.3:4210/#examples), run the permanent license and 30-day access examples side by side. Both use the actual issuer package, a temporary SQLite ledger and signed test requests. The payment and elapsed time are simulated.
 2. Choose **Decline** and run either example again. The protected route returns HTTP 403. With approval it returns 200. The 30-day grant has eight days left after 22 days.
-3. Open [Try SDK](http://127.0.0.3:4210/#trial) to change the offer, test your own return date and export a merchant configuration. Use the [developer guide](http://127.0.0.3:4210/#quickstart) to connect the widget to your server.
+3. Open [Try SDK](http://127.0.0.3:4210/#trial) to change the offer and return date. Save **offer.json** next to package.json. Run `npm run merchant -- offer.json` in another terminal. This starts a new local checkout with its own test wallet. No edits to the SDK or existing merchants are needed.
+
+## Recover the right license
+
+Buy the same product twice in that checkout. Each completed order gets a different license. Restart the merchant and open a clean browser. Choose either saved order in the original wallet. The checkout returns that order’s license. The server uses `issuer.resolvePurchase` to select the exact order. A matching product name alone is insufficient. [Walkthrough and automated proof](lab/merchant.md)
+
+The [browser SDK](packages/browser/LICENSE) and [issuer SDK](packages/issuer/LICENSE) are available under MIT. The native fork, dependencies and other materials have separate terms.
 
 | What to inspect | Where |
 |---|---|
@@ -59,7 +65,7 @@ Run `npm test` for SDK and server coverage. With Playwright installed and the sa
 
 ## 7. Project limitations
 
-Only enrolled orders at participating sites are eligible. Browser loss is different from phone loss. Losing the application key can prevent recovery even after restoring wallet funds. A merchant can refuse service. Copied files cannot be recalled. A relayed genuine request can fool a buyer into approving the wrong browser. This is a private experimental build using development origins and disposable test assets. It is not audited for use with money.
+Only enrolled orders at participating sites are eligible. The Android test build trusts two fixed merchant origins and offers. Custom checkouts use their own local browser test wallet. Losing the original application key can prevent recovery even after restoring wallet funds. A merchant can refuse service. Copied files cannot be recalled. A relayed genuine request can fool a buyer into approving the wrong browser. This is an experimental build using development origins and disposable test assets. It has not been audited for use with money.
 
 ## 8. Demo
 

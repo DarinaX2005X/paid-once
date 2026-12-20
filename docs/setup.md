@@ -27,6 +27,10 @@ Run the same examples from the project root with `node lab/fieldwork.mjs`, `node
 
 ## Separate merchant hosts for end-to-end verification
 
+To try your own offer, use [Try SDK](http://127.0.0.3:4210/#trial). The form runs the issuer on this computer and uses signed test requests with a simulated clock. Save offer.json to the project root. Run `npm run merchant -- offer.json` and open the printed checkout. This sandbox allocates a local merchant and a test wallet with a dedicated trust list. The uploaded site name is a label. The runner never connects to it. See [the third merchant guide](../lab/merchant.md) for the two-license test.
+
+The following steps use the two built-in hosts and their own separate wallet.
+
 1. Open Fieldwork and choose Buy. Open the test wallet. Compare both codes and the exact origin. Save the purchase.
 2. On the store tab choose Simulate payment. Open the fresh request in the wallet and approve browser access. Download the audio pack.
 3. End the session on the site. Choose Restore purchase. Decline once and verify the file stays locked. Start another request and approve. No new checkout is required.
