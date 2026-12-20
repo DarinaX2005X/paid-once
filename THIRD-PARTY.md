@@ -20,6 +20,8 @@ The check verifies the archive SHA-256 and lists changed and added Android files
 
 ## Other dependencies
 
+The disk ledger uses [better-sqlite3-multiple-ciphers](https://github.com/m4heshd/better-sqlite3-multiple-ciphers) 13.2.0, distributed under MIT with its own upstream notices. The dependency is installed separately with npm. See [the local key and backup model](docs/storage.md).
+
 The original first-party browser widget and issuer package each carry an MIT license. See [browser terms](packages/browser/LICENSE) and [issuer terms](packages/issuer/LICENSE). That grant does not change the wallet, observer dependencies, fonts or other third-party terms.
 
 Node.js provides HTTP, SQLite and cryptographic primitives. The web workspace uses qrcode for local QR rendering, esbuild for bundling it, and fflate for the downloadable source project. Versions are locked in package-lock.json. [Rust dependencies](observer/Cargo.lock) include the Zcash and Orchard libraries, tonic and their dependencies. The observer relies on the public testnet service hosted at testnet.zec.rocks. That service does not receive customer order keys.

@@ -16,10 +16,10 @@ npm test
 npm start
 ```
 
-Open [Paid Once for developers](http://127.0.0.3:4210/). The default flow works without a phone or funds. Node 22 may warn that SQLite is experimental.
+Open [Paid Once for developers](http://127.0.0.3:4210/). The default flow works without a phone or funds. Read [storage setup](docs/storage.md) before moving or upgrading a database. Node 22 may warn that SQLite is experimental.
 
 1. In [Examples](http://127.0.0.3:4210/#examples), run the permanent license and 30-day access examples side by side. Both use the actual issuer package, a temporary SQLite ledger and signed test requests. The payment and elapsed time are simulated.
-2. Choose **Decline** and run either example again. The protected route returns HTTP 403. With approval it returns 200. The 30-day grant has eight days left after 22 days.
+2. Choose **Decline** and run either example again. The inline lab automates correct final code entry for approvals. The protected route returns HTTP 403. With approval it returns 200. The 30-day grant has eight days left after 22 days.
 3. Open [Try SDK](http://127.0.0.3:4210/#trial) to change the offer and return date. Save **offer.json** next to package.json. Run `npm run merchant -- offer.json` in another terminal. This starts a new local checkout with its own test wallet. No edits to the SDK or existing merchants are needed.
 
 ## Recover the right license
@@ -27,6 +27,8 @@ Open [Paid Once for developers](http://127.0.0.3:4210/). The default flow works 
 Buy the same product twice in that checkout. Each completed order gets a different license. Restart the merchant and open a clean browser. Choose either saved order in the original wallet. The checkout returns that order’s license. The server uses `issuer.resolvePurchase` to select the exact order. A matching product name alone is insufficient. [Walkthrough and automated proof](lab/merchant.md)
 
 The [browser SDK](packages/browser/LICENSE) and [issuer SDK](packages/issuer/LICENSE) are available under MIT. The native fork, dependencies and other materials have separate terms.
+
+**Independent integration check.** A separate AI agent built a map publisher using the downloadable SDK. Two orders of one product restored different individually licensed files, each byte-identical to its original. One was revoked while the other stayed accessible. [Repeat the test](tests/shoal/README.md).
 
 | What to inspect | Where |
 |---|---|
@@ -47,7 +49,7 @@ Merchants choose their own products, terms and delivery. An enrolled Fieldwork o
 
 ## 3. Zcash integration
 
-The wallet enrolls a separate application key **before** payment. A merchant uses a unique shielded receiver for the order and independently observes the note. It checks the receiver, network, amount, output identity and confirmation depth. The payment activates an entitlement. A fresh, explicit approval opens a session. Restore never sends ZEC.
+The wallet enrolls a separate application key **before** payment. A merchant uses a unique shielded receiver for the order and independently observes the note. It checks the receiver, network, amount, output identity and confirmation depth. The payment activates an entitlement. The original wallet approves the request. The buyer enters a second, wallet-only code in the initiating browser before it gets a session. Restore never sends ZEC.
 
 The [wire contract](docs/contract.md) explains challenge validation. Each issuer runs its own ledger. No site needs the customer's seed, viewing key or list of other purchases. A merchant can link its own repeat visits and observe network metadata. See [security and limits](docs/security.md).
 
@@ -65,7 +67,7 @@ Run `npm test` for SDK and server coverage. With Playwright installed and the sa
 
 ## 7. Project limitations
 
-Only enrolled orders at participating sites are eligible. The Android test build trusts two fixed merchant origins and offers. Custom checkouts use their own local browser test wallet. Losing the original application key can prevent recovery even after restoring wallet funds. A merchant can refuse service. Copied files cannot be recalled. A relayed genuine request can fool a buyer into approving the wrong browser. This is an experimental build using development origins and disposable test assets. It has not been audited for use with money.
+Only enrolled orders at participating sites are eligible. The Android test build trusts two fixed merchant origins and offers. Custom checkouts use their own local browser test wallet. Losing the original application key can prevent recovery even after restoring wallet funds. A merchant can refuse service. Copied files cannot be recalled. A forwarded QR and approval alone cannot open the browser. An attacker who also convinces the buyer to relay the finish code may still succeed. This is an experimental build using development origins and disposable test assets. It has not been audited for use with money.
 
 ## 8. Demo
 

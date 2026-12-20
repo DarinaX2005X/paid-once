@@ -28,6 +28,14 @@ On December 20 the same device received an in-place update with SHA-256 `ad73c6a
 
 For this follow-up, the owner used the phone camera with one-time permission to scan a real Fieldwork restore challenge. A local browser enlarged the widget's QR display for the scan. The native app resolved the intended site, license and comparison code. Declining left the independent browser locked at HTTP 403. This trial made no new payment. The earlier successful grants used request text. The successful send and approval scenarios were not repeated on this visual revision.
 
+## Encrypted store and final confirmation
+
+On December 20 the same phone was upgraded in place to the finish-code build, SHA-256 `a46dc469bd0e975c8a629a40544db37adffa78fe95b2031bb62b939b88c40333`. The two orders and receiver assignments were compared with the encrypted stores before starting the new server. A fresh browser requested Fieldwork access using the original order. No further transfer was made.
+
+The first enlarged review page was modified by the test harness and closed before completion. That approval never produced a session. The follow-up used the ordinary checkout page and a fresh QR. After the owner approved on Android, the browser still received HTTP 403. Only after the owner entered the separate eight digits into the merchant's page did the same browser read the 15119599-byte file with HTTP 200. The browser then ended access. An extra automation step incorrectly tried to focus a field that had disappeared on logout. The issuer was checked independently and showed zero live browser grants and one active order at each merchant.
+
+The new final step was physically verified against Fieldwork. The two original payments and the Folio return predate this final step. Both issuers also ran through the current browser sandbox. The updated app passed 45 targeted JVM tests and 25 architecture checks along with Detekt.
+
 ## Verification boundary
 
 The receiver ledger, per-order identifier, signatures, cookies, raw payment data and viewing material remain private. Neither a public transaction identifier nor these notes establish a shielded recipient for a third party. Repeat with your own disposable testnet profiles using [Android](../android/README-paid-once.md) and [the observer](../observer/README.md). The observer relies on a testnet lightwalletd server and does not verify proof of work. Delivery of HTTP bytes does not establish that the buyer retained the file. The pilot did not test loss of a phone, real-money value, production hosting or independent adoption.

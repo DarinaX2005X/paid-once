@@ -8,6 +8,11 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const manifest = JSON.parse(await readFile(join(root, 'tools', 'web-files.json'), 'utf8'))
 const entries = {}
 for (const path of manifest) {
+  // Never package local registry settings or credentials.
+  if (path === '.npmrc') {
+    entries[path] = Buffer.from('ignore-scripts=true\n')
+    continue
+  }
   if (!/^[a-zA-Z0-9_./-]+$/.test(path) || path.startsWith('/') || path.includes('..'))
     throw Error('Unexpected path')
   const source = path === 'docs/android.md' ? 'android/README-paid-once.md' : path

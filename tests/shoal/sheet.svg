@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="460" viewBox="0 0 760 460">
+<rect width="760" height="460" fill="#b1d6d0"/>
+<defs>
+<path id="coast" d="M-15 240Q119 284 119 204T193 85L246 100Q240 260 165 270T115 340L-15 408ZM170 488C175 323 328 334 289 254L365 272Q247 376 334 390L550 320Q565 285 670 303L810 210V488ZM290 -20L320 110L415 87L440 204L495 182L508 98L580 112L675 188L800 142V-20ZM404 260Q407 228 458 226L560 157L594 216L489 246L454 300Z"/>
+<pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse"><path d="M0 80V0H80" fill="none" stroke="#1c4e43" stroke-opacity=".32"/></pattern>
+</defs>
+<g stroke-linejoin="round" fill="#f1e8c9">
+<use href="#coast" stroke="#9dc6bc" stroke-width="42"/>
+<use href="#coast" stroke="#d0e2d4" stroke-width="16"/>
+<use href="#coast" stroke="#1c4e43" stroke-width="2"/>
+</g>
+<rect width="760" height="460" fill="url(#grid)"/>
+<g fill="#113f39" font-family="Georgia,serif">
+<text x="35" y="48" font-size="29" font-style="italic">North Inlet</text>
+<text x="152" y="323" font-size="18" letter-spacing="6" transform="rotate(-32 152 323)">SALT REACH</text>
+<text x="334" y="286" font-size="16">Reed Cove</text><text x="508" y="142" font-size="16">Beacon</text>
+<text x="562" y="65" font-size="20">High Marsh</text><text x="593" y="353" font-size="20">Brae Point</text>
+<path d="M436 258L452 249L467 253L515 212L540 217L555 184" stroke="#ae4b23" stroke-width="4" fill="none" stroke-dasharray="8 4"/>
+<circle cx="436" cy="258" r="5"/><path d="M548 191L555 177L562 191Z"/>
+<rect y="399" width="760" height="61"/>
+<text x="25" y="437" fill="#f5f1e2" font-family="monospace" font-size="18">SHOAL PRESS / 07     FICTIONAL MAP     LICENSE __LICENSE__</text>
+</g>
+</svg>
