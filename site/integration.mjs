@@ -1,4 +1,5 @@
 import { icon } from './kit.mjs'
+import { comparisonMarkup, mountComparison } from './comparison.mjs'
 const offers = {
   fieldwork: {
     sku: 'permanent-license',
@@ -84,14 +85,18 @@ export function mountExamples(root) {
   root.innerHTML = `<section class="examples">
     <div class="heading">
       <h1>SDK examples</h1>
-      <p>Choose a wallet response for a new browser 22 days after checkout. Both examples use the issuer SDK with a test wallet, simulated payment and automatic finish-code entry.</p>
+      <p>Recover two purchases in a new browser with the original wallet. No email or second payment required.</p>
     </div>
+    ${comparisonMarkup()}
+    <h2 class="compare-secondary-heading">Individual offer examples</h2>
+    <p class="compare-secondary-copy">Test either access policy on its own, or inspect the integration code.</p>
     <div class="lab-grid">${Object.keys(offers).map(exampleCard).join('')}</div>
     <div class="lab-notes">${icon('info', 19)}
       <p>Each run checks a protected resource on a fresh local server with a simulated clock. <a href="#quickstart">Run locally</a> · <a href="#integration">Merchant code</a></p>
     </div>
   </section>`
   const controller = new AbortController()
+  mountComparison(root, controller.signal)
   for (const card of root.querySelectorAll('[data-example]')) {
     const id = card.dataset.example
     const form = card.querySelector('form')

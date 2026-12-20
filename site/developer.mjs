@@ -38,7 +38,7 @@ function home(root) {
  <section class="po-hero">
  <div class="po-copy"><h1>Add a <span>restore <br>button</span> to your <br>Zcash checkout</h1>
  <p>Restore access in a new browser with the original wallet. No email or account required.</p>
- <div class="po-ctas">${link('quickstart', 'SDK quickstart', 'action')}${link('trial', 'Try the SDK', 'file', 'code')}</div>
+ <div class="po-ctas">${link('examples', 'Run both stores', 'action', 'play')}${link('quickstart', 'SDK quickstart', 'file', 'code')}</div>
  <div class="po-limit">${icon('info', 17)} <span>Only purchases saved at checkout can be restored.</span></div>
 
  </div>
@@ -81,7 +81,7 @@ function home(root) {
 }
 function quickstart(root) {
   sources.commands = 'npm ci\nnpm start'
-  sources.runLab = 'node lab/fieldwork.mjs\nnode lab/folio.mjs\nnode lab/folio.mjs decline'
+  sources.runLab = 'node lab/compare.mjs fieldwork\nnode lab/compare.mjs folio\nnode lab/fieldwork.mjs\nnode lab/folio.mjs'
   sources.offer = offerCode('fieldwork')
   sources.browser = widgetCode('fieldwork')
   sources.html = widgetHTML
@@ -111,7 +111,7 @@ const issuer = createIssuer({
  ${source('commands', 'Terminal')}
  <p>Run <b>npm test</b> in the project root to check the SDK. See <a href="/docs/setup.md">setup</a> and <a href="/docs/testing.md">test coverage</a> for details.</p>
  <h2>Check both access rules</h2>
- <p>Open <a href="#examples">Examples</a> or run the commands below in another terminal. Each example starts an isolated issuer, saves the purchase, simulates confirmation and asks the wallet to approve a new browser 22 days later.</p>
+ <p>Open <a href="#examples">Examples</a> or run the commands below in another terminal. The comparison preserves both purchases and their separate test keys across a 22-day return. The selected merchant refuses a browser, lets it retry, then revokes the purchase while the other store stays open. Individual examples run separately.</p>
  ${source('runLab', 'Terminal')}
  <p>The license stays permanent. The timed offer keeps eight days. Declining leaves the resource locked. These examples use the actual SDK with a test holder and simulated settlement. No funds move.</p>
  <h2>Try your own checkout</h2>

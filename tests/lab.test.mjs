@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startServers } from '../tools/server.mjs'
 import { client } from './http-client.mjs'
+import { handle as hostedLab } from '../hosting/lab.mjs'
 
 test('Inline developer examples exercise real issuer decisions and discard the fixture', async () => {
   const dataDir = await mkdtemp(join(tmpdir(), 'po-lab-'))
@@ -76,6 +77,51 @@ test('Inline developer examples exercise real issuer decisions and discard the f
     ]) {
       assert.equal((await verify(extras))[0], 400)
     }
+
+    const compare = (body, headers = {}) =>
+      c.send('/lab/compare', { method: 'POST', body, headers })
+    const hostedCompare = (body, headers = {}) =>
+      hostedLab(new Request('https://review.example/api/lab?task=compare', {
+        method: 'POST',
+        headers: { origin: 'https://review.example', 'content-type': 'application/json', ...headers },
+        body: JSON.stringify(body),
+      }))
+    for (const [target, survivor] of [['fieldwork', 'folio'], ['folio', 'fieldwork']]) {
+      const response = await compare({ target })
+      assert.equal(response.status, 200)
+      assert.equal(response.headers['set-cookie'], undefined)
+      const result = JSON.parse(response.bytes)
+      const open = { fieldwork: 200, folio: 200 }
+      const affected = { [target]: 403, [survivor]: 200 }
+      assert.deepEqual(result, {
+        ok: true, target, returnDay: 22, keysDistinct: true, wrongKeyRejected: true,
+        revokedRetryRejected: true,
+        outcomes: {
+          fieldwork: {
+            beforeFinish: 403, sameResource: true, deadlinePreserved: true, durationDays: null, daysLeft: null,
+          },
+          folio: {
+            beforeFinish: 403, sameResource: true, deadlinePreserved: true, durationDays: 30, daysLeft: 8,
+          },
+        },
+        checkpoints: {
+          purchase: open, newBrowser: { fieldwork: 403, folio: 403 },
+          declined: affected, wrongKey: affected, restored: open,
+          signedOut: affected, signedIn: open, revoked: affected, revokedRetry: affected,
+        },
+      })
+      const hosted = await hostedCompare({ target })
+      assert.equal(hosted.status, 200)
+      assert.equal(hosted.headers.get('set-cookie'), null)
+      assert.match(hosted.headers.get('cache-control'), /no-store/)
+      assert.deepEqual(await hosted.json(), result)
+    }
+    for (const body of [{}, [], null, { target: 'other' }, { target: 'folio', key: 'unwanted' }]) {
+      assert.equal((await compare(body)).status, 400)
+      assert.equal((await hostedCompare(body)).status, 400)
+    }
+    assert.equal((await compare({ target: 'folio' }, { origin: servers.origins.fieldwork })).status, 403)
+    assert.equal((await hostedCompare({ target: 'folio' }, { origin: 'https://other.example' })).status, 403)
   } finally {
     await servers.close()
     await rm(dataDir, { recursive: true, force: true })

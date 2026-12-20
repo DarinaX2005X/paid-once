@@ -1,7 +1,4 @@
-import { createServer } from 'node:http'
-import { once } from 'node:events'
-import { randomBytes } from 'node:crypto'
-import { createIssuer } from '../packages/issuer/index.mjs'
+import { openLabMerchant } from './fixture.mjs'
 import { client, newHolder, ok } from '../tests/http-client.mjs'
 
 // Short-lived, independent merchant. The test clients each have their own cookie jar.
@@ -14,37 +11,8 @@ export async function exercise(service, offer, decision, { returnDay = 22, state
     throw Error('Invalid order state')
   const day = 86400000
   let now = Date.UTC(2026, 10, 28, 12)
-  let issuer
-  const server = createServer(async (req, res) => {
-    try {
-      if (!issuer) {
-        res.writeHead(503)
-        return res.end()
-      }
-      if (await issuer.handle(req, res)) return
-      if (req.url !== '/resource' || req.method !== 'GET') {
-        res.writeHead(404)
-        return res.end()
-      }
-      const session = issuer.read(req, offer.sku)
-      res.writeHead(session ? 200 : 403, { 'Cache-Control': 'no-store' })
-      res.end(session ? 'Access granted' : 'Locked')
-    } catch {
-      res.destroy()
-    }
-  })
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
+  const { origin, issuer, close } = await openLabMerchant(offer, () => now)
   try {
-    const origin = 'http://127.0.0.1:' + server.address().port
-    issuer = createIssuer({
-      origin,
-      network: 'sandbox',
-      dbPath: ':memory:',
-      now: () => now,
-      offers: [offer],
-      reserveReceiver: () => 'sim_' + randomBytes(16).toString('hex'),
-    })
     const store = client(origin),
       wallet = client(origin, { wallet: true }),
       key = newHolder()
@@ -119,8 +87,6 @@ export async function exercise(service, offer, decision, { returnDay = 22, state
       resourceStatus,
     }
   } finally {
-    server.closeAllConnections()
-    await new Promise((resolve) => server.close(resolve))
-    issuer?.close()
+    await close()
   }
 }

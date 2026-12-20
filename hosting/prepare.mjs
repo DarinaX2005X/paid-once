@@ -17,7 +17,7 @@ for (const name of manifest) {
   if (name.startsWith('site/')) await add(name,name.slice(5))
   else if (name.startsWith('docs/')) await add(name==='docs/android.md'?'android/README-paid-once.md':name,name)
 }
-for (const fixture of ['run','folio','fieldwork']) await add('lab/'+fixture+'.mjs','lab/'+fixture+'.mjs')
+for (const fixture of ['run','folio','fieldwork','compare','fixture']) await add('lab/'+fixture+'.mjs','lab/'+fixture+'.mjs')
 await add('dist/paid-once.zip','paid-once.zip')
 await build({entryPoints:[join(repo,'hosting/lab.mjs')], outfile:join(dest,'api/lab.mjs'),
    plugins:[{name:'temporary-lab',setup(b){
@@ -33,7 +33,7 @@ const secure=[
 ]
 await writeFile(join(dest,'vercel.json'),JSON.stringify({
   framework:null,outputDirectory:'public',installCommand:'',buildCommand:'',
-  rewrites:[{source:'/lab/run',destination:'/api/lab?task=run'},{source:'/lab/verify',destination:'/api/lab?task=verify'}],
+  rewrites:[{source:'/lab/run',destination:'/api/lab?task=run'},{source:'/lab/verify',destination:'/api/lab?task=verify'},{source:'/lab/compare',destination:'/api/lab?task=compare'}],
   headers:[{source:'/(.*)',headers:secure},{source:'/(.*)\\.mjs',headers:[{key:'Content-Type',value:'text/javascript; charset=utf-8'}]},
     {source:'/paid-once.zip',headers:[{key:'Content-Disposition',value:'attachment; filename="paid-once.zip"'}]}]
 },null,2))

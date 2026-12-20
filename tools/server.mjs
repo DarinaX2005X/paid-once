@@ -8,10 +8,7 @@ import { once } from 'node:events'
 import { createIssuer } from '../packages/issuer/index.mjs'
 import { localKey } from '../packages/issuer/vault.mjs'
 import { root, headers, reply, json, asset, qrBundle, androidNotes } from './static.mjs'
-import runLicense from '../lab/fieldwork.mjs'
-import runMembership from '../lab/folio.mjs'
-import { validateProfile } from '../lab/profile.mjs'
-import { exercise } from '../lab/run.mjs'
+import { runLabTask } from '../lab/tasks.mjs'
 
 // Use only local fixtures. Never execute submitted code or connect to a submitted URL.
 async function lab(req, res, origin) {
@@ -35,39 +32,12 @@ async function lab(req, res, origin) {
   }
   let body
   try {
-    body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)))
   } catch {
     return json(res, 400, { ok: false })
   }
-  if (req.url === '/lab/verify') {
-    if (
-      !body ||
-      Object.keys(body).length !== 4 ||
-      !['active', 'pending', 'revoked', 'refund', 'legacy'].includes(body.state) ||
-      !['approve', 'decline', 'timeout'].includes(body.decision) ||
-      !Number.isSafeInteger(body.returnDay) ||
-      body.returnDay < 0 ||
-      body.returnDay > 36500
-    )
-      return json(res, 400, { ok: false })
-    let profile
-    try {
-      profile = validateProfile(body.profile)
-    } catch {
-      return json(res, 400, { ok: false })
-    }
-    const outcome = await exercise('custom', profile.offer, body.decision, body)
-    return json(res, 200, outcome)
-  }
-  if (
-    !body ||
-    Object.keys(body).length !== 2 ||
-    !['approve', 'decline'].includes(body.decision) ||
-    !['fieldwork', 'folio'].includes(body.service)
-  )
-    return json(res, 400, { ok: false })
-  const run = body.service === 'fieldwork' ? runLicense : runMembership
-  return json(res, 200, await run(body.decision))
+  const { status, data } = await runLabTask(req.url.slice('/lab/'.length), body)
+  return json(res, status, data)
 }
 
 const bindings = { site: '127.0.0.3', fieldwork: '127.0.0.1', folio: 'localhost', wallet: '127.0.0.2' }
@@ -135,7 +105,7 @@ export async function startServers({
     const issuer = issuers[id]
     headers(res, id === 'wallet' ? [origins.fieldwork, origins.folio] : [])
     if (req.headers.host !== new URL(origins[id]).host) return reply(res, 403, 'Invalid origin')
-    if (id === 'site' && (req.url === '/lab/run' || req.url === '/lab/verify')) {
+    if (id === 'site' && ['/lab/run', '/lab/verify', '/lab/compare'].includes(req.url)) {
       if (activeLabs >= 6) return json(res, 429, { ok: false })
       activeLabs++
       try {
@@ -148,7 +118,7 @@ export async function startServers({
     if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 405, 'Method not allowed')
     const file = req.url.split('?')[0].slice(1) || 'index.html'
     if (id === 'site') {
-      if (['lab/fieldwork.mjs', 'lab/folio.mjs', 'lab/run.mjs'].includes(file))
+      if (['lab/fieldwork.mjs', 'lab/folio.mjs', 'lab/run.mjs', 'lab/compare.mjs', 'lab/fixture.mjs'].includes(file))
         return asset(req, res, 'lab', file.slice(4))
       if (file === 'paid-once.zip') return asset(req, res, 'dist', file)
       if (file === 'docs/android.md') return androidNotes(res)
