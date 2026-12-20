@@ -27,6 +27,9 @@ test('Inline developer examples exercise real issuer decisions and discard the f
         assert.equal(response.headers['set-cookie'], undefined)
       }
     }
+    const pair = await Promise.all([run('fieldwork', 'decline'), run('folio', 'approve')])
+    assert.deepEqual(pair.map(r => r.status), [200, 200])
+    assert.deepEqual(pair.map(r => JSON.parse(r.bytes).resourceStatus), [403, 200])
     assert.equal((await run('folio', 'approve', { origin: servers.origins.folio })).status, 403)
     assert.equal((await run('unknown', 'approve')).status, 400)
     assert.equal((await run('fieldwork', 'unrecognized')).status, 400)

@@ -68,7 +68,7 @@ function home(root) {
  ]
    .map(([q, a]) => `<details><summary>${q}${icon('down', 18)}</summary><p>${a}</p></details>`)
    .join('')}</div>
- <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('boundaries', 'Architecture')}${link('playground', 'Run examples')}</div></div>`
+ <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('boundaries', 'Architecture')}${link('examples', 'Run examples')}</div></div>`
   function focusStep(i) {
     const [name, , line, point] = steps[i]
     root.querySelectorAll('[data-step]').forEach((b, n) => b.setAttribute('aria-pressed', String(i === n)))
@@ -102,14 +102,14 @@ const issuer = createIssuer({
   root.innerHTML = `<section class="quick">
  <h1>SDK quickstart</h1>
  <p class="po-lead">Run a purchase and restore on your own machine, then adapt the offer to your service.</p>
- <div class="quick-links"><a class="action" href="/paid-once.zip" download>${icon('download')} Download web SDK</a>${link('playground', 'Run examples', 'file', 'code')}</div>
+ <div class="quick-links"><a class="action" href="/paid-once.zip" download>${icon('download')} Download web SDK</a>${link('examples', 'Run examples', 'file', 'code')}</div>
  <p>The web project includes the browser component, Node issuer, test wallet and runnable examples. The <a href="#android">Android fork</a> has its own build. No registry package or funds are required.</p>
  <h2>Start the sandbox</h2>
  <p>Use Node.js 22.15 or newer. Extract the archive and run these commands from its root. Installation needs network access. If the local services are already running, skip this step.</p>
  ${source('commands', 'Terminal')}
  <p>Run <b>npm test</b> in the project root to check the SDK. See <a href="/docs/setup.md">setup</a> and <a href="/docs/testing.md">test coverage</a> for details.</p>
  <h2>Check both access rules</h2>
- <p>Open <a href="#playground">Examples</a> or run the commands below in another terminal. Each example starts an isolated issuer, saves the purchase, simulates confirmation and asks the wallet to approve a new browser 22 days later.</p>
+ <p>Open <a href="#examples">Examples</a> or run the commands below in another terminal. Each example starts an isolated issuer, saves the purchase, simulates confirmation and asks the wallet to approve a new browser 22 days later.</p>
  ${source('runLab', 'Terminal')}
  <p>The license stays permanent. The timed offer keeps eight days. Declining leaves the resource locked. These examples use the actual SDK with a test holder and simulated settlement. No funds move.</p>
  <h2>Define a merchant offer</h2>
@@ -126,7 +126,7 @@ const issuer = createIssuer({
  <p>The widget starts checkout or restoration, displays the code and polls your issuer. Call <b>resume()</b> after mounting. The server decides on every protected read, including after the session expires. The browser and issuer package folders each contain TypeScript declarations and integration notes.</p>
  <h2>Before using testnet</h2>
  <p>Read the <a href="#boundaries">trust boundaries</a>, <a href="/docs/contract.md">wire contract</a> and <a href="/docs/security.md">security notes</a>. A testnet issuer needs a separate database, a compatible wallet, a shielded receiver per order and independent confirmation. The sandbox test wallet cannot authorize testnet payments.</p>
- <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('playground', 'Compare examples')}${link('kit', 'Components')}</div>
+ <div class="po-end">${link('api', 'API reference')}${link('errors', 'Errors and retries')}${link('examples', 'Compare examples')}${link('kit', 'Components')}</div>
  </section>`
 }
 
@@ -134,6 +134,9 @@ function android(root) {
   root.innerHTML = `<section class="quick"><h1>Unstoppable on Android</h1>
   <p class="po-lead">The wallet saves a separate key for each purchase. On a new computer, only the original wallet can approve a return.</p>
   <div class="quick-links">${link('wallet', 'Explore the simulation', 'action')}<a class="file" href="/docs/android.md">Android build guide ${icon('arrow')}</a></div>
+  <h2>What ran on the phone</h2>
+  <p>On December 20, two merchants independently matched shielded testnet payments. A fresh browser opened each purchase after approval on a Samsung phone running Android 14. The timed pass kept its original expiry. Declining another request left the browser locked.</p>
+  <p><a href="/docs/device-trial.md">Read the device and payment evidence</a></p>
   <h2>Choose the right wallet</h2>
   <p>Use the browser test wallet for the merchant sandbox. The phone shown on this site is a separate interactive simulation with fictional purchases. Neither one proves that a native payment took place.</p>
   <p>For the Android fork, use the source repository and the <a href="/docs/android.md">native setup instructions</a>. Check the required build, supported device, network and recorded verification before attempting a test. Never import a personal seed into a development wallet.</p>
@@ -146,7 +149,7 @@ function android(root) {
 }
 export function mountDeveloper(root, route) {
   if (route === 'home') return home(root)
-  if (route === 'playground') return mountExamples(root)
+  if (route === 'examples') return mountExamples(root)
   if (route === 'android') return android(root)
   return quickstart(root)
 }

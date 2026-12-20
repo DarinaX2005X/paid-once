@@ -14,7 +14,7 @@ const titles = {
   home: 'Restore Zcash purchases',
   wallet: 'Unstoppable Wallet',
   trial: 'Try the SDK',
-  playground: 'Example integrations',
+  examples: 'SDK examples',
   ...docs,
 }
 const nav = document.querySelector('.mast')
@@ -37,7 +37,7 @@ document.addEventListener('keydown', (e) => {
   }
 })
 export const routeId = () =>
-  Object.hasOwn(titles, location.hash.slice(1)) ? location.hash.slice(1) : 'home'
+  location.hash === '#playground' ? 'examples' : Object.hasOwn(titles, location.hash.slice(1)) ? location.hash.slice(1) : 'home'
 const docNav = (route) =>
   `<div class="doc-grid"><nav class="doc-index" aria-label="Developer documentation">${Object.entries(docs)
     .map(
@@ -107,6 +107,6 @@ export async function site(main, route, legacy) {
     console.error(e)
     if (stamp === epoch)
       dest.innerHTML =
-        '<div class="heading"><h1>Page unavailable</h1><p>Reload the developer site or <a href="#playground">try the two service examples</a>.</p></div>'
+        '<div class="heading"><h1>Page unavailable</h1><p>Reload the developer site or <a href="#examples">try the two service examples</a>.</p></div>'
   }
 }

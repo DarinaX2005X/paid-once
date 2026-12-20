@@ -18,7 +18,7 @@ export function guide(s, sw) {
   sources.serviceGuard = guardCode
   return `<section class="documentation prose docs-examples">
   <h1>Merchant code</h1>
-  <p>Your server defines the offer and enforces the current terms. The browser uses the same widget for both policies. <a href="#playground">Run both examples</a> to compare decisions.</p>
+  <p>Your server defines the offer and enforces the current terms. The browser uses the same widget for both policies. <a href="#examples">Run both examples</a> to compare decisions.</p>
   ${sw}
   <h2>Define the offer</h2>
   <p>${s.service === 'fieldwork' ? 'A null duration keeps the original license active until a refund or revocation. Each session still expires.' : 'The merchant fixes the end date at the first confirmed payment. Returning after 22 days leaves eight days.'}</p>

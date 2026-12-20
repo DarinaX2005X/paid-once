@@ -87,7 +87,7 @@ export async function startServers({
   const listeners = [],
     issuers = {},
     observers = {}
-  let labBusy = false
+  let activeLabs = 0
   let interval,
     closed = false,
     scan
@@ -113,12 +113,12 @@ export async function startServers({
     headers(res, id === 'wallet' ? [origins.fieldwork, origins.folio] : [])
     if (req.headers.host !== new URL(origins[id]).host) return reply(res, 403, 'Invalid origin')
     if (id === 'site' && req.url === '/lab/run') {
-      if (labBusy) return json(res, 429, { ok: false })
-      labBusy = true
+      if (activeLabs >= 6) return json(res, 429, { ok: false })
+      activeLabs++
       try {
         return await lab(req, res, origins.site)
       } finally {
-        labBusy = false
+        activeLabs--
       }
     }
     if (issuer && (await issuer.handle(req, res))) return
